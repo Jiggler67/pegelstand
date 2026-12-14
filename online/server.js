@@ -6,7 +6,9 @@
 
   Umgebungsvariablen:
     PORT            Port (Render setzt ihn selbst)
-    DATABASE_URL    PostgreSQL-Verbindung (z. B. von Neon oder Render). Ohne: Datei.
+    DATABASE_URL    PostgreSQL-Verbindung (z. B. von Neon oder Render).
+    GITHUB_TOKEN    Ohne Datenbank: Zugangsschlüssel für ein privates Daten-Repository …
+    GITHUB_REPO     … und dessen Name, z. B. "Jiggler67/promille-daten". Ohne beides: Datei.
     ADMIN_NAME      Benutzername des Admins (wird beim Start angelegt)
     ADMIN_PASSWORD  Passwort des Admins
 */
@@ -48,6 +50,8 @@ async function initStore() {
       del: (kind, id) => pool.query('delete from pr_items where kind = $1 and id = $2', [kind, id])
     };
     console.log('Speicher: PostgreSQL');
+  } else if (process.env.GITHUB_TOKEN && process.env.GITHUB_REPO) {
+    await initGithubStore();
   } else {
     const dir = path.join(__dirname, 'data'), file = path.join(dir, 'data.json');
     fs.mkdirSync(dir, { recursive: true });
@@ -68,13 +72,75 @@ async function initStore() {
       }, 150);
     });
     backend = { save: write, del: write };
-    console.log('Speicher: Datei', file, '(nur zum Testen – auf Render DATABASE_URL setzen!)');
+    console.log('Speicher: Datei', file, '(nur zum Testen – auf Render GITHUB_TOKEN und GITHUB_REPO oder DATABASE_URL setzen!)');
   }
   if (!DB.config.secret) { DB.config.secret = crypto.randomBytes(32).toString('hex'); }
   if (DB.config.regOpen === undefined) DB.config.regOpen = true;
   if (DB.config.notice === undefined) DB.config.notice = '';
   save('config', DB.config);
   await bootstrapAdmin();
+}
+
+/* ---------------- Speicher in einem privaten GitHub-Repository ----------------
+   Alle Daten liegen als eine Datei (z. B. data.json) in einem eigenen, privaten Repository.
+   Beim Start wird sie gelesen; Änderungen werden gesammelt und spätestens nach ein paar
+   Sekunden als neuer Stand hochgeladen. Beim Herunterfahren wird sofort gespeichert. */
+async function initGithubStore() {
+  const repo = process.env.GITHUB_REPO.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$|\/$/g, '');
+  const file = (process.env.GITHUB_FILE || 'data.json').trim();
+  const url = `${process.env.GITHUB_API || 'https://api.github.com'}/repos/${repo}/contents/${encodeURIComponent(file)}`;
+  const headers = { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN.trim(), 'User-Agent': 'promillerechner', 'X-GitHub-Api-Version': '2022-11-28' };
+  let sha = null;
+
+  const fetchMeta = async () => {
+    const r = await fetch(url, { headers: { ...headers, Accept: 'application/vnd.github+json' } });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    return r.json();
+  };
+  const meta = await fetchMeta();
+  if (meta) {
+    sha = meta.sha;
+    let text = meta.content ? Buffer.from(meta.content, 'base64').toString('utf8') : '';
+    if (!text && meta.size > 0) {
+      const raw = await fetch(url, { headers: { ...headers, Accept: 'application/vnd.github.raw+json' } });
+      if (!raw.ok) throw new Error(`GitHub ${raw.status} beim Lesen von ${file}`);
+      text = await raw.text();
+    }
+    if (text.trim()) {
+      const j = JSON.parse(text);
+      (j.users || []).forEach(u => load('user', u));
+      (j.drinks || []).forEach(d => load('drink', d));
+      if (j.config) load('config', j.config);
+    }
+  }
+
+  let dirty = false, timer = null, running = null;
+  const upload = async () => {
+    const body = JSON.stringify({ users: [...DB.users.values()], drinks: [...DB.drinks.values()], config: DB.config });
+    const put = () => fetch(url, {
+      method: 'PUT', headers: { ...headers, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Daten ' + new Date().toISOString(), content: Buffer.from(body).toString('base64'), ...(sha ? { sha } : {}) })
+    });
+    let r = await put();
+    if (r.status === 409 || r.status === 422) { const m = await fetchMeta(); sha = m ? m.sha : null; r = await put(); }
+    if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    sha = (await r.json()).content.sha;
+  };
+  const flush = async () => {
+    clearTimeout(timer); timer = null;
+    if (running) await running;
+    if (!dirty) return;
+    dirty = false;
+    running = upload().catch(e => { dirty = true; console.error('Speicherfehler GitHub:', e.message); schedule(30000); }).finally(() => { running = null; });
+    await running;
+  };
+  const schedule = (ms = 3000) => { dirty = true; if (!timer) timer = setTimeout(flush, ms); };
+  backend = { save: async () => schedule(), del: async () => schedule() };
+  const stop = async sig => { console.log(sig, '– speichere …'); try { await flush(); } finally { process.exit(0); } };
+  process.once('SIGTERM', () => stop('SIGTERM'));
+  process.once('SIGINT', () => stop('SIGINT'));
+  console.log(`Speicher: GitHub ${repo}/${file}` + (meta ? '' : ' (neu)'));
 }
 
 /* ---------------- Helfer ---------------- */

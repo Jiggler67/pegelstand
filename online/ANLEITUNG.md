@@ -1,18 +1,21 @@
 # Promillerechner online stellen – Schritt für Schritt
 
-Du hast schon ein Konto bei **GitHub** und bei **Render**. Neu brauchst du nur noch **Neon**
-(eine Gratis-Datenbank, Anmeldung mit GitHub in 1 Minute).
+Du brauchst nur deine Konten bei **GitHub** und **Render**. Keine Datenbank nötig.
 
 **Wofür ist was?**
 
-| Dienst | Aufgabe |
+| Ort | Aufgabe |
 |---|---|
-| GitHub | bewahrt die Dateien der Webseite auf |
-| Neon | speichert Profile und Getränke dauerhaft |
+| GitHub-Repository `promillerechner` | die Dateien der Webseite |
+| GitHub-Repository `promille-daten` (privat) | der „Aushang“: hier speichert die Seite Profile und Getränke als Datei `data.json` |
 | Render | führt die Webseite aus und gibt ihr eine Adresse (`….onrender.com`) |
 
-Warum Neon? Render löscht bei der Gratis-Version bei jedem Neustart alle Dateien auf dem Server.
-Ohne Datenbank wären alle Profile nach dem nächsten Einschlafen weg.
+Warum ein zweites Repository? Render löscht bei der Gratis-Version bei jedem Neustart alle Dateien
+auf dem Server. Darum legt die Seite ihre Daten nach jeder Änderung (nach 3 Sekunden) auf GitHub ab
+und holt sie beim Aufwachen wieder. Es muss ein **eigenes** Repository sein: Würde sie ins
+Repository `promillerechner` speichern, würde Render bei jeder Speicherung die Seite neu starten.
+
+(Wer lieber eine richtige Datenbank will: siehe ganz unten „Variante mit Neon“.)
 
 Dauer: etwa 20–30 Minuten. Am besten am Computer, nicht am Handy.
 
@@ -69,7 +72,43 @@ Dauer: etwa 20–30 Minuten. Am besten am Computer, nicht am Handy.
 
 ---
 
-## Teil 2 – Datenbank bei Neon erstellen (5 Min.)
+## Teil 2 – Daten-Repository und Schlüssel erstellen (5 Min.)
+
+**A) Zweites Repository für die Daten**
+
+1. GitHub → oben rechts **+** → **New repository**.
+2. **Repository name:** `promille-daten`
+3. **Private** anklicken (sehr wichtig – hier liegen die Daten aller Leute).
+4. **Add a README file** anhaken (dann ist das Repository nicht leer).
+5. **Create repository**. Mehr musst du hier nicht machen – die Datei `data.json` legt die Seite selbst an.
+
+**B) Schlüssel (Token), damit die Seite in dieses Repository schreiben darf**
+
+1. Öffne <https://github.com/settings/personal-access-tokens/new>
+   (oder: Profilbild oben rechts → **Settings** → ganz unten links **Developer settings** →
+   **Personal access tokens** → **Fine-grained tokens** → **Generate new token**).
+2. Ausfüllen:
+   - **Token name:** `promillerechner`
+   - **Expiration:** das Längste, was angeboten wird (z. B. 1 Jahr). Notier dir das Ablaufdatum –
+     dann musst du einen neuen Schlüssel machen (siehe „Später etwas ändern“).
+   - **Repository access:** **Only select repositories** → bei „Select repositories“ **nur**
+     `promille-daten` auswählen.
+   - **Permissions** → **Repository permissions** (bzw. „Add permissions“) → **Contents** →
+     **Read and write**. (Metadata: Read-only wird automatisch mit gesetzt.) Sonst nichts.
+3. Unten **Generate token** (ggf. nochmals bestätigen).
+4. Der Schlüssel beginnt mit `github_pat_…`. **Sofort kopieren** und kurz in Notepad einfügen –
+   GitHub zeigt ihn nur dieses eine Mal.
+   **Dieser Schlüssel ist geheim.** Nicht verschicken, nirgends hochladen. Er erlaubt nur, in
+   `promille-daten` zu lesen und zu schreiben.
+
+✅ Fertig. Weiter mit Teil 3.
+
+---
+
+## Variante mit Neon (statt Teil 2, nur falls gewünscht)
+
+Statt des Daten-Repositorys geht auch eine Gratis-Datenbank bei Neon. Dann brauchst du
+`GITHUB_TOKEN` und `GITHUB_REPO` nicht, sondern nur `DATABASE_URL`.
 
 1. Gehe auf <https://neon.tech> → **Sign up** → **Continue with GitHub** → Zugriff erlauben.
 2. Falls nach einem Plan gefragt wird: **Free** wählen (keine Kreditkarte nötig).
@@ -90,7 +129,8 @@ Dauer: etwa 20–30 Minuten. Am besten am Computer, nicht am Handy.
 6. Füge den Text kurz in einen Editor (z. B. Notepad) ein, damit du ihn gleich wieder hast.
    **Dieser Text ist geheim** – er ist der Schlüssel zur Datenbank. Nicht verschicken, nicht auf GitHub hochladen.
 
-✅ Fertig mit Neon. Tabellen musst du keine anlegen – das macht die Webseite beim ersten Start selbst.
+7. In Teil 3 trägst du dann statt `GITHUB_TOKEN` und `GITHUB_REPO` die Variable
+   `DATABASE_URL` mit diesem Text ein. Tabellen legt die Webseite selbst an.
 
 ---
 
@@ -120,26 +160,28 @@ Dauer: etwa 20–30 Minuten. Am besten am Computer, nicht am Handy.
    | **Instance Type** | **Free** |
 
 5. Weiter unten bei **Environment Variables** auf **+ Add Environment Variable** klicken
-   und diese **drei** Einträge machen (Namen genau so, in Grossbuchstaben):
+   und diese **vier** Einträge machen (Namen genau so, in Grossbuchstaben):
 
    | NAME_OF_VARIABLE | value |
    |---|---|
-   | `DATABASE_URL` | den kopierten Text von Neon (`postgresql://…`) |
    | `ADMIN_NAME` | dein Admin-Name aus Teil 0 |
    | `ADMIN_PASSWORD` | dein Admin-Passwort aus Teil 0 |
+   | `GITHUB_TOKEN` | der Schlüssel aus Teil 2 B (`github_pat_…`) |
+   | `GITHUB_REPO` | `DEIN-GITHUB-NAME/promille-daten`, z. B. `Jiggler67/promille-daten` |
 
    Achte darauf, dass vor und nach den Werten **keine Leerzeichen** stehen.
 6. Den Bereich „Advanced“ kannst du ignorieren.
 7. Ganz unten **Deploy Web Service** klicken.
 8. Jetzt siehst du das Protokoll („Logs“). Das dauert 2–4 Minuten. Am Ende sollte stehen:
    ```
-   Speicher: PostgreSQL
+   Speicher: GitHub Jiggler67/promille-daten/data.json (neu)
    Admin bereit.
    Promillerechner läuft auf http://localhost:10000
    ==> Your service is live 🎉
    ```
-   („localhost“ ist hier normal – das ist die Sicht des Servers.)
-   Steht statt `Speicher: PostgreSQL` die Zeile `Speicher: Datei …`, fehlt `DATABASE_URL` → siehe Fehlertabelle unten.
+   („localhost“ ist hier normal – das ist die Sicht des Servers. „(neu)“ steht nur beim allerersten Start.)
+   Steht stattdessen `Speicher: Datei …`, fehlt `GITHUB_TOKEN` oder `GITHUB_REPO` → siehe Fehlertabelle unten.
+   Ein paar Sekunden nach dem Start liegt im Repository `promille-daten` eine neue Datei `data.json`.
 9. Oben links unter dem Namen steht die Adresse, z. B.
    **https://promillerechner.onrender.com** – anklicken.
 
@@ -206,6 +248,13 @@ auf **Edit** → neuer Wert → **Save, rebuild, and deploy**. Danach mit dem ne
 
 **Admin-Name ändern:** genauso bei `ADMIN_NAME`. Der alte Name verliert die Admin-Rechte automatisch.
 
+**Schlüssel läuft ab:** GitHub schickt vorher eine E-Mail. Dann wie in Teil 2 B einen neuen Schlüssel
+erstellen (oder beim alten auf **Regenerate token** klicken) und in Render bei `GITHUB_TOKEN` ersetzen →
+**Save, rebuild, and deploy**. Die Daten bleiben erhalten.
+
+**Daten anschauen / sichern:** Im Repository `promille-daten` liegt `data.json` mit allen Profilen und
+Getränken (Passwörter nur verschlüsselt). Unter „History“ siehst du jede frühere Version.
+
 ---
 
 ## Gut zu wissen
@@ -213,9 +262,9 @@ auf **Edit** → neuer Wert → **Save, rebuild, and deploy**. Danach mit dem ne
 - **Erster Aufruf ist langsam:** Die Gratis-Version von Render schläft nach 15 Minuten ohne Besucher ein.
   Der nächste Aufruf dauert dann bis zu 1 Minute. Danach ist sie wieder schnell.
   Am besten vor dem Ausgang einmal kurz öffnen.
-- **Kosten:** Render Free und Neon Free sind gratis, ohne Kreditkarte.
-  Neon Free (0,5 GB) reicht für sehr, sehr viele Getränke.
-- **Daten sind sicher gespeichert:** Auch wenn Render schläft oder neu startet, bleiben alle Profile in Neon.
+- **Kosten:** Render Free und private GitHub-Repositories sind gratis.
+- **Daten bleiben erhalten:** Auch wenn Render schläft oder neu startet, holt die Seite alles aus
+  `promille-daten` zurück. Gespeichert wird 3 Sekunden nach jeder Änderung und beim Einschlafen.
 - **Passwörter** werden verschlüsselt gespeichert – auch du als Admin siehst sie nicht,
   kannst aber jederzeit ein neues setzen.
 
@@ -227,8 +276,11 @@ auf **Edit** → neuer Wert → **Save, rebuild, and deploy**. Danach mit dem ne
 |---|---|
 | Render-Log: `npm ERR! … package.json` oder `Cannot find module` | `package.json` liegt nicht ganz oben im Repository. Liegt alles in einem Unterordner `online`: Render → **Settings** → **Root Directory** = `online` → speichern. |
 | Seite zeigt nur „Not Found“ oder ist leer | Ordner `public` mit `index.html` fehlt auf GitHub → Teil 1, Schritt 9. |
-| Log: `Speicher: Datei …` | `DATABASE_URL` fehlt oder ist falsch geschrieben. Render → **Environment** prüfen → **Save, rebuild, and deploy**. |
-| Log: `password authentication failed` oder `ENOTFOUND` | `DATABASE_URL` falsch kopiert. In Neon nochmals **Connect** → Passwort anzeigen → neu kopieren → in Render ersetzen → **Save, rebuild, and deploy**. |
+| Log: `Speicher: Datei …` | `GITHUB_TOKEN` oder `GITHUB_REPO` fehlt oder ist falsch geschrieben. Render → **Environment** prüfen → **Save, rebuild, and deploy**. |
+| Log: `GitHub 401` | Schlüssel falsch kopiert oder abgelaufen → neuen Schlüssel (Teil 2 B) in `GITHUB_TOKEN` eintragen. |
+| Log: `GitHub 404` oder `Speicherfehler GitHub: … 403` | `GITHUB_REPO` falsch geschrieben (genau `Name/promille-daten`) oder der Schlüssel hat keinen Zugriff auf `promille-daten` bzw. nicht „Contents: Read and write“. Schlüssel in GitHub bearbeiten. |
+| Seite startet dauernd neu | Du hast bei `GITHUB_REPO` das Repository `promillerechner` statt `promille-daten` eingetragen. |
+| (Neon) `password authentication failed` oder `ENOTFOUND` | `DATABASE_URL` falsch kopiert. In Neon nochmals **Connect** → Passwort anzeigen → neu kopieren → in Render ersetzen. |
 | Log: `Kein Admin gesetzt` | `ADMIN_NAME` oder `ADMIN_PASSWORD` fehlt, oder das Passwort hat weniger als 4 Zeichen. |
 | Admin-Anmeldung klappt nicht | „Ich habe schon ein Profil“ wählen, nicht „Neu hier“. Name und Passwort genau wie in Render (beim Passwort Gross-/Kleinschreibung beachten). |
 | Ich sehe keine „Verwaltung“ | Du bist mit einem anderen Profil angemeldet. Einstellungen → **Abmelden** → als Admin neu anmelden. |
