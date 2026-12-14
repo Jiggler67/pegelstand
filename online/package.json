@@ -1,8 +1,8 @@
 {
-  "name": "promillerechner",
+  "name": "pegelstand",
   "version": "1.0.0",
   "private": true,
-  "description": "Promillerechner mit Anmeldung, Teilen-Modus und Statistik",
+  "description": "Pegelstand – Promillerechner mit Anmeldung, Teilen-Modus und Statistik",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

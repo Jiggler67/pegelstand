@@ -1,6 +1,6 @@
 'use strict';
 /*
-  Promillerechner – Server mit Anmeldung, Teilen-Modus und (verstecktem) Admin.
+  Pegelstand (Promillerechner) – Server mit Anmeldung, Teilen-Modus und (verstecktem) Admin.
   Ohne Zusatzpakete lauffähig. Mit der Umgebungsvariable DATABASE_URL werden die Daten
   in PostgreSQL gespeichert (Paket "pg"), sonst in der Datei data/data.json.
 
@@ -8,7 +8,7 @@
     PORT            Port (Render setzt ihn selbst)
     DATABASE_URL    PostgreSQL-Verbindung (z. B. von Neon oder Render).
     GITHUB_TOKEN    Ohne Datenbank: Zugangsschlüssel für ein privates Daten-Repository …
-    GITHUB_REPO     … und dessen Name, z. B. "Jiggler67/promille-daten". Ohne beides: Datei.
+    GITHUB_REPO     … und dessen Name, z. B. "Jiggler67/pegelstand-daten". Ohne beides: Datei.
     ADMIN_NAME      Benutzername des Admins (wird beim Start angelegt)
     ADMIN_PASSWORD  Passwort des Admins
 */
@@ -89,7 +89,7 @@ async function initGithubStore() {
   const repo = process.env.GITHUB_REPO.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$|\/$/g, '');
   const file = (process.env.GITHUB_FILE || 'data.json').trim();
   const url = `${process.env.GITHUB_API || 'https://api.github.com'}/repos/${repo}/contents/${encodeURIComponent(file)}`;
-  const headers = { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN.trim(), 'User-Agent': 'promillerechner', 'X-GitHub-Api-Version': '2022-11-28' };
+  const headers = { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN.trim(), 'User-Agent': 'pegelstand', 'X-GitHub-Api-Version': '2022-11-28' };
   let sha = null;
 
   const fetchMeta = async () => {
@@ -487,5 +487,5 @@ const server = http.createServer(async (req, res) => {
   fail(res, 404, 'Nicht gefunden.');
 });
 
-initStore().then(() => server.listen(PORT, () => console.log(`Promillerechner läuft auf http://localhost:${PORT}`)))
+initStore().then(() => server.listen(PORT, () => console.log(`Pegelstand läuft auf http://localhost:${PORT}`)))
   .catch(e => { console.error('Start fehlgeschlagen:', e); process.exit(1); });

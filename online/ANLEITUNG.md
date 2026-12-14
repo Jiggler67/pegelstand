@@ -1,303 +1,248 @@
-# Promillerechner online stellen – Schritt für Schritt
+# Pegelstand online stellen – Schritt für Schritt
 
-Du brauchst nur deine Konten bei **GitHub** und **Render**. Keine Datenbank nötig.
+Du brauchst nur deine Konten bei **GitHub** und **Render**. Keine Datenbank, kein weiteres Konto.
+Dauer: etwa 20–30 Minuten, am besten am Computer.
 
-**Wofür ist was?**
+**Was kommt wohin?**
 
-| Ort | Aufgabe |
+| Ort | Inhalt |
 |---|---|
-| GitHub-Repository `promillerechner` | die Dateien der Webseite |
-| GitHub-Repository `promille-daten` (privat) | der „Aushang“: hier speichert die Seite Profile und Getränke als Datei `data.json` |
-| Render | führt die Webseite aus und gibt ihr eine Adresse (`….onrender.com`) |
+| GitHub-Repository **`pegelstand`** | die Dateien der Webseite |
+| GitHub-Repository **`pegelstand-daten`** (privat) | die gespeicherten Profile und Getränke (Datei `data.json`) – der „Aushang“ |
+| **Render** | führt die Webseite aus → Adresse `https://pegelstand.onrender.com` |
 
-Warum ein zweites Repository? Render löscht bei der Gratis-Version bei jedem Neustart alle Dateien
-auf dem Server. Darum legt die Seite ihre Daten nach jeder Änderung (nach 3 Sekunden) auf GitHub ab
-und holt sie beim Aufwachen wieder. Es muss ein **eigenes** Repository sein: Würde sie ins
-Repository `promillerechner` speichern, würde Render bei jeder Speicherung die Seite neu starten.
-
-(Wer lieber eine richtige Datenbank will: siehe ganz unten „Variante mit Neon“.)
-
-Dauer: etwa 20–30 Minuten. Am besten am Computer, nicht am Handy.
+Warum zwei Repositories? Render vergisst bei der Gratis-Version bei jedem Neustart alles, was auf dem
+Server gespeichert wurde. Darum legt Pegelstand die Daten 3 Sekunden nach jeder Änderung auf GitHub ab
+und holt sie beim Aufwachen zurück. Das muss ein **eigenes** Repository sein – sonst würde Render
+bei jedem Speichern die Seite neu starten.
 
 ---
 
 ## Teil 0 – Vorbereitung (2 Min.)
 
-1. Öffne im Explorer den Ordner
-   `Dokumente\Privat\Webseiten\Promillerechner\online`.
-2. Darin müssen liegen:
+1. Öffne im Explorer den Ordner `Dokumente\Privat\Webseiten\Promillerechner\online`.
+2. Darin liegen:
    - `server.js`
    - `package.json`
    - `.gitignore`
    - `.env.example`
-   - `ANLEITUNG.md` (diese Datei)
-   - Ordner `public` mit der Datei `index.html` darin
-3. Falls dort ein Ordner `data` oder `node_modules` liegt: **nicht** mit hochladen (das sind nur Testdaten).
-4. Überlege dir jetzt schon:
-   - **Admin-Name:** z. B. `Joachim` (2–20 Zeichen; Buchstaben, Zahlen, Leerzeichen, `.`, `_`, `-`).
-     Mit diesem Namen meldest du dich später an. Die anderen sehen ihn wie jeden anderen Namen.
-   - **Admin-Passwort:** lang und nur für diese Seite, z. B. 4 zufällige Wörter.
-     Schreib es dir sicher auf (Passwort-Manager).
+   - `ANLEITUNG.md`
+   - Ordner **`public`** mit `index.html` darin
+   (Ein Ordner `data` oder `node_modules` wird **nicht** hochgeladen.)
+3. Überlege dir:
+   - **Admin-Name**, z. B. `Joachim` (2–20 Zeichen: Buchstaben, Zahlen, Leerzeichen, `.` `_` `-`).
+     Die anderen sehen ihn wie jeden anderen Namen.
+   - **Admin-Passwort:** lang, nur für Pegelstand. Sicher aufschreiben.
+4. Öffne **Notepad**. Dort sammelst du gleich alles, was du bei Render eintragen musst.
 
 ---
 
-## Teil 1 – Dateien auf GitHub hochladen (5 Min.)
+## Teil 1 – Webseiten-Dateien auf GitHub (5 Min.)
 
-1. Gehe auf <https://github.com> und melde dich an.
-2. Oben rechts auf das **+** klicken → **New repository**.
-3. Ausfüllen:
-   - **Repository name:** `promillerechner`
-   - **Description:** leer lassen
-   - **Private** anklicken (wichtig, dann sieht niemand den Code)
-   - „Add a README file“: **nicht** anhaken
-   - „.gitignore“ und „license“: **None** lassen
-4. Unten grün **Create repository**.
-5. Es erscheint eine fast leere Seite mit „Quick setup“. Dort im Satz
-   „…or create a new file or **uploading an existing file**“ auf den blauen Link
-   **uploading an existing file** klicken.
-6. Im Explorer den Ordner `online` öffnen, mit **Strg + A** alles markieren
-   (die Dateien **und** den Ordner `public`) und alles zusammen in das GitHub-Fenster
-   („Drag files here…“) ziehen.
-   - Wichtig: den **Inhalt** von `online` hineinziehen, **nicht** den Ordner `online` selbst.
-   - In der Liste muss danach `public/index.html` stehen, nicht nur `index.html`.
-7. Warten, bis alle Dateien fertig geladen sind (Balken verschwinden).
-8. Unten grün **Commit changes** klicken.
-9. Kontrolle: Auf der Startseite des Repositorys müssen jetzt `server.js`, `package.json` und
-   ein **Ordner** `public` zu sehen sein. Ein Klick auf `public` zeigt `index.html`.
-   - Fehlt `public` oder liegt `index.html` direkt neben `server.js`:
-     Oben **Add file → Upload files** → den Ordner `public` als Ganzes hineinziehen → **Commit changes**.
-     Eine falsch platzierte `index.html` neben `server.js` anklicken → **…** → **Delete file** → **Commit changes**.
+1. <https://github.com> → oben rechts **+** → **New repository**.
+2. Ausfüllen:
+   - **Repository name:** `pegelstand`
+   - **Private**
+   - **Add a README file:** anhaken
+   - Rest so lassen → **Create repository**.
+3. Im neuen Repository über der Dateiliste: **Add file** → **Upload files**.
+   (Findest du den Knopf nicht: in der Adresszeile
+   `https://github.com/Jiggler67/pegelstand/upload/main` öffnen.)
+4. Im Explorer im Ordner `online` mit **Strg + A** alles markieren (Dateien **und** Ordner `public`)
+   und zusammen ins GitHub-Feld „Drag files here…“ ziehen.
+   **Den Inhalt** von `online` hineinziehen, nicht den Ordner `online` selbst.
+5. Warten, bis alles geladen ist → unten grün **Commit changes**.
+6. **Kontrolle:** Im Repository siehst du jetzt `server.js`, `package.json`, `README.md` und einen
+   **Ordner `public`**. Klick auf `public` → darin `index.html`.
+   - Fehlt der Ordner `public`: **Add file → Upload files** → nur den Ordner `public` hineinziehen → **Commit changes**.
 
-✅ Fertig mit GitHub.
+✅ Webseiten-Dateien sind auf GitHub.
 
 ---
 
-## Teil 2 – Daten-Repository und Schlüssel erstellen (5 Min.)
+## Teil 2 – Daten-Repository und Schlüssel (5 Min.)
 
-**A) Zweites Repository für die Daten**
+**A) Repository für die Daten**
 
-1. GitHub → oben rechts **+** → **New repository**.
-2. **Repository name:** `promille-daten`
-3. **Private** anklicken (sehr wichtig – hier liegen die Daten aller Leute).
-4. **Add a README file** anhaken (dann ist das Repository nicht leer).
-5. **Create repository**. Mehr musst du hier nicht machen – die Datei `data.json` legt die Seite selbst an.
+1. GitHub → **+** → **New repository**.
+2. **Repository name:** `pegelstand-daten`
+3. **Private** (sehr wichtig – hier liegen die Daten aller Leute).
+4. **Add a README file:** anhaken.
+5. **Create repository**. Fertig – `data.json` legt Pegelstand später selbst an.
 
-**B) Schlüssel (Token), damit die Seite in dieses Repository schreiben darf**
+**B) Schlüssel (Token), damit Pegelstand dort speichern darf**
 
 1. Öffne <https://github.com/settings/personal-access-tokens/new>
-   (oder: Profilbild oben rechts → **Settings** → ganz unten links **Developer settings** →
+   (oder: Profilbild → **Settings** → links ganz unten **Developer settings** →
    **Personal access tokens** → **Fine-grained tokens** → **Generate new token**).
 2. Ausfüllen:
-   - **Token name:** `promillerechner`
-   - **Expiration:** das Längste, was angeboten wird (z. B. 1 Jahr). Notier dir das Ablaufdatum –
-     dann musst du einen neuen Schlüssel machen (siehe „Später etwas ändern“).
-   - **Repository access:** **Only select repositories** → bei „Select repositories“ **nur**
-     `promille-daten` auswählen.
-   - **Permissions** → **Repository permissions** (bzw. „Add permissions“) → **Contents** →
-     **Read and write**. (Metadata: Read-only wird automatisch mit gesetzt.) Sonst nichts.
-3. Unten **Generate token** (ggf. nochmals bestätigen).
-4. Der Schlüssel beginnt mit `github_pat_…`. **Sofort kopieren** und kurz in Notepad einfügen –
-   GitHub zeigt ihn nur dieses eine Mal.
-   **Dieser Schlüssel ist geheim.** Nicht verschicken, nirgends hochladen. Er erlaubt nur, in
-   `promille-daten` zu lesen und zu schreiben.
+   - **Token name:** `pegelstand`
+   - **Expiration:** das Längste, was angeboten wird (z. B. 1 Jahr). Ablaufdatum im Kalender notieren.
+   - **Repository access:** **Only select repositories** → **nur** `pegelstand-daten` auswählen.
+   - **Permissions** → **Repository permissions** (bzw. **Add permissions**) → **Contents** →
+     **Read and write**. Sonst nichts. („Metadata: Read-only“ kommt automatisch dazu.)
+3. Unten **Generate token** und bestätigen.
+4. Der Schlüssel beginnt mit `github_pat_…`. **Sofort kopieren** und in Notepad einfügen –
+   GitHub zeigt ihn nur einmal.
+   **Geheim halten:** niemandem schicken, nirgends hochladen.
 
-✅ Fertig. Weiter mit Teil 3.
-
----
-
-## Variante mit Neon (statt Teil 2, nur falls gewünscht)
-
-Statt des Daten-Repositorys geht auch eine Gratis-Datenbank bei Neon. Dann brauchst du
-`GITHUB_TOKEN` und `GITHUB_REPO` nicht, sondern nur `DATABASE_URL`.
-
-1. Gehe auf <https://neon.tech> → **Sign up** → **Continue with GitHub** → Zugriff erlauben.
-2. Falls nach einem Plan gefragt wird: **Free** wählen (keine Kreditkarte nötig).
-3. **Create project** (bzw. das Formular, das direkt erscheint):
-   - **Project name:** `promillerechner`
-   - **Postgres version:** Standard lassen
-   - **Cloud provider:** AWS (Standard)
-   - **Region:** **AWS Europe Central 1 (Frankfurt)** – nahe bei Render Frankfurt, dann ist die Seite schnell
-   - **Create project** klicken.
-4. Danach siehst du das Dashboard. Klicke oben rechts auf **Connect**
-   (falls das Fenster nicht schon offen ist).
-5. Im Fenster „Connect to your database“:
-   - **Branch** `main`, **Database** `neondb`, **Role** `neondb_owner` – so lassen.
-   - Darunter steht ein langer Text, der so beginnt:
-     `postgresql://neondb_owner:…@ep-…eu-central-1.aws.neon.tech/neondb?sslmode=require`
-   - Falls das Passwort darin als `********` versteckt ist: auf **Show password** klicken.
-   - Auf das Kopier-Symbol bzw. **Copy snippet** klicken.
-6. Füge den Text kurz in einen Editor (z. B. Notepad) ein, damit du ihn gleich wieder hast.
-   **Dieser Text ist geheim** – er ist der Schlüssel zur Datenbank. Nicht verschicken, nicht auf GitHub hochladen.
-
-7. In Teil 3 trägst du dann statt `GITHUB_TOKEN` und `GITHUB_REPO` die Variable
-   `DATABASE_URL` mit diesem Text ein. Tabellen legt die Webseite selbst an.
+✅ Jetzt hast du in Notepad: Admin-Name, Admin-Passwort, Schlüssel.
 
 ---
 
 ## Teil 3 – Webseite bei Render erstellen (10 Min.)
 
-1. Gehe auf <https://dashboard.render.com> und melde dich an.
-2. Oben rechts **+ New** → **Web Service**.
-3. Bei „Source Code“ **GitHub** wählen.
-   - Steht dein Repository `promillerechner` in der Liste → auswählen → **Connect**.
-   - Steht es **nicht** da (weil Render bisher nur Zugriff auf andere Repositories hat, z. B. die Wettbude):
-     auf **Configure account** / „Configure GitHub“ klicken → GitHub öffnet sich →
-     bei „Repository access“ entweder **All repositories** wählen oder bei „Only select repositories“
-     zusätzlich `promillerechner` hinzufügen → **Save** → zurück zu Render, Seite neu laden,
-     dann `promillerechner` auswählen → **Connect**.
-4. Das Formular ausfüllen:
+1. <https://dashboard.render.com> → oben rechts **+ New** → **Web Service**.
+2. Reiter **Git Provider**. In der Liste sollte **Jiggler67 / pegelstand** stehen → anklicken.
+   - **Steht es nicht da** (nur `aaregou`): Render hat noch keinen Zugriff.
+     Öffne in einem neuen Tab <https://github.com/settings/installations> → bei **Render** auf
+     **Configure** → unten bei **Repository access** entweder **All repositories** wählen, oder bei
+     „Only select repositories“ über **Select repositories** `pegelstand` hinzufügen → **Save**.
+     Zurück zu Render → **F5** → jetzt `pegelstand` anklicken.
+3. Formular ausfüllen:
 
    | Feld | Eintrag |
    |---|---|
-   | **Name** | `promillerechner` → wird die Adresse `promillerechner.onrender.com`. Ist der Name besetzt, hängt Render Zeichen an, oder du nimmst z. B. `promille-joachim`. |
-   | **Project** | Standard lassen |
+   | **Name** | `pegelstand` → Adresse `pegelstand.onrender.com` (ist er besetzt, hängt Render Zeichen an) |
+   | **Project** | nichts ändern |
    | **Language** | **Node** |
    | **Branch** | `main` |
    | **Region** | **Frankfurt (EU Central)** |
-   | **Root Directory** | **leer lassen** (weil `package.json` direkt oben im Repository liegt) |
-   | **Build Command** | `npm install` |
-   | **Start Command** | `npm start` |
-   | **Instance Type** | **Free** |
+   | **Root Directory** | **leer lassen** |
+   | **Build Command** | alles löschen → `npm install` |
+   | **Start Command** | alles löschen → `npm start` |
+   | **Instance Type** | Kachel **Free** anklicken |
 
-5. Weiter unten bei **Environment Variables** auf **+ Add Environment Variable** klicken
-   und diese **vier** Einträge machen (Namen genau so, in Grossbuchstaben):
+4. Weiter unten **Environment Variables**. Mit **+ Add Environment Variable** diese **vier** Zeilen anlegen.
+   Links genau so in Grossbuchstaben, rechts ohne Leerzeichen davor oder danach:
 
    | NAME_OF_VARIABLE | value |
    |---|---|
-   | `ADMIN_NAME` | dein Admin-Name aus Teil 0 |
-   | `ADMIN_PASSWORD` | dein Admin-Passwort aus Teil 0 |
-   | `GITHUB_TOKEN` | der Schlüssel aus Teil 2 B (`github_pat_…`) |
-   | `GITHUB_REPO` | `DEIN-GITHUB-NAME/promille-daten`, z. B. `Jiggler67/promille-daten` |
+   | `ADMIN_NAME` | dein Admin-Name |
+   | `ADMIN_PASSWORD` | dein Admin-Passwort |
+   | `GITHUB_TOKEN` | der Schlüssel `github_pat_…` |
+   | `GITHUB_REPO` | `Jiggler67/pegelstand-daten` |
 
-   Achte darauf, dass vor und nach den Werten **keine Leerzeichen** stehen.
-6. Den Bereich „Advanced“ kannst du ignorieren.
-7. Ganz unten **Deploy Web Service** klicken.
-8. Jetzt siehst du das Protokoll („Logs“). Das dauert 2–4 Minuten. Am Ende sollte stehen:
+5. „Advanced“ ignorieren → ganz unten **Deploy Web Service**.
+6. Das Protokoll (Logs) läuft 2–4 Minuten. Am Ende steht:
    ```
-   Speicher: GitHub Jiggler67/promille-daten/data.json (neu)
+   Speicher: GitHub Jiggler67/pegelstand-daten/data.json (neu)
    Admin bereit.
-   Promillerechner läuft auf http://localhost:10000
+   Pegelstand läuft auf http://localhost:10000
    ==> Your service is live 🎉
    ```
-   („localhost“ ist hier normal – das ist die Sicht des Servers. „(neu)“ steht nur beim allerersten Start.)
-   Steht stattdessen `Speicher: Datei …`, fehlt `GITHUB_TOKEN` oder `GITHUB_REPO` → siehe Fehlertabelle unten.
-   Ein paar Sekunden nach dem Start liegt im Repository `promille-daten` eine neue Datei `data.json`.
-9. Oben links unter dem Namen steht die Adresse, z. B.
-   **https://promillerechner.onrender.com** – anklicken.
+   „localhost“ ist normal (Sicht des Servers). „(neu)“ steht nur beim allerersten Start.
+7. Kontrolle auf GitHub: Im Repository `pegelstand-daten` liegt nach ein paar Sekunden die Datei `data.json`.
+8. Oben links bei Render steht die Adresse, z. B. **https://pegelstand.onrender.com** → öffnen.
 
-✅ Die Webseite ist online.
+✅ Pegelstand ist online.
 
 ---
 
 ## Teil 4 – Erste Anmeldung als Admin (2 Min.)
 
-1. Die Webseite öffnen. Es erscheint das Fenster **Willkommen**.
-2. Oben **„Ich habe schon ein Profil“** wählen (nicht „Neu hier“ – dein Admin-Profil existiert schon).
-3. Name = dein `ADMIN_NAME`, Passwort = dein `ADMIN_PASSWORD` → **Weiter**.
-4. Jetzt siehst du in der Navigation den zusätzlichen Bereich **Verwaltung**
-   (am Handy unten rechts, am Computer oben). **Nur du** siehst ihn.
-5. Unter **Person** deine Daten (Geschlecht, Alter, Grösse, Gewicht) eintragen.
-6. Kurz testen: **Verwaltung → Seite** → bei „Hinweis oben für alle“ etwas eintragen → **Speichern**.
-   Der Text erscheint gelb oben auf der Seite. Danach wieder leeren und speichern.
+1. Pegelstand öffnen → Fenster **Willkommen**.
+2. **„Ich habe schon ein Profil“** wählen – **nicht** „Neu hier“ (dein Admin-Profil gibt es schon).
+3. Admin-Name und Admin-Passwort eingeben → **Weiter**.
+4. Jetzt gibt es den Bereich **Verwaltung** (Handy: unten rechts, Computer: oben). Nur du siehst ihn.
+5. Bei **Person** deine Daten eintragen (Geschlecht, Alter, Grösse, Gewicht).
+6. Test: **Verwaltung → Seite** → „Hinweis oben für alle“ ausfüllen → **Speichern** → erscheint gelb oben.
+   Danach wieder leeren und speichern.
 
 ---
 
-## Teil 5 – Mit Freunden teilen
+## Teil 5 – Freunde einladen
 
-1. Schick ihnen die Adresse (z. B. per WhatsApp).
-2. Jede Person wählt **„Neu hier“** und gibt einen Namen und ein Passwort (mind. 4 Zeichen) ein.
-   Mit Name und Passwort kommt sie später auch auf einem anderen Handy wieder in ihr Profil.
+1. Adresse schicken, z. B. per WhatsApp: `https://pegelstand.onrender.com`
+2. Alle wählen **„Neu hier“**, Name und Passwort (mind. 4 Zeichen). Damit kommen sie auch auf
+   einem anderen Handy wieder in ihr Profil.
 3. **Teilen-Knopf** oben (Personen-Symbol):
-   - **gelb / „an“**: neue Getränke sehen die anderen unter **Gruppe**.
-   - **„aus“**: neue Getränke bleiben privat.
-   - Bei jedem Getränk in der Liste kann man mit dem Personen-/Schloss-Knopf nachträglich
-     zwischen geteilt und privat wechseln und es mit **×** löschen.
-4. **Tipp fürs Handy:** Seite öffnen → **Teilen** (iPhone, Safari) bzw. **⋮** (Android, Chrome) →
-   **„Zum Home-Bildschirm“**. Dann sieht sie aus wie eine App.
-5. Wenn alle drin sind und niemand Fremdes dazukommen soll:
-   **Verwaltung → „Neue Profile dürfen sich anmelden“** ausschalten → **Speichern**.
+   - gelb **„an“**: neue Getränke sehen die anderen unter **Gruppe**
+   - **„aus“**: neue Getränke bleiben privat
+   - Bei jedem Getränk mit dem Personen-/Schloss-Knopf nachträglich umstellen, mit **×** löschen.
+4. **Wie eine App:** Seite öffnen → **Teilen** (iPhone/Safari) bzw. **⋮** (Android/Chrome) →
+   **„Zum Home-Bildschirm“**.
+5. Sind alle drin: **Verwaltung → „Neue Profile dürfen sich anmelden“** ausschalten → **Speichern**.
 
 ---
 
-## Was du als Admin alles kannst (Verwaltung)
+## Was du als Admin kannst (Verwaltung)
 
-- Alle Profile sehen, mit aktuellem Promillewert und **allen** Getränken (auch privaten).
-- Pro Person (auf den Namen tippen, dann klappt es auf):
-  - Name, neues Passwort (z. B. wenn jemand seins vergessen hat), Geschlecht/Alter/Grösse/Gewicht → **Speichern**
+- Alle Profile mit aktuellem Promillewert und **allen** Getränken sehen, auch privaten.
+- Pro Person (Name antippen):
+  - Name, neues Passwort, Geschlecht/Alter/Grösse/Gewicht → **Speichern**
   - Teilen-Modus ein/aus
-  - **Überall abmelden**
-  - **Profil löschen** (mit allen Getränken)
-  - Getränk für die Person **eintragen** (Getränk und Uhrzeit wählen)
-  - einzelne Getränke löschen oder zwischen geteilt/privat umstellen
-- **Alle Daten herunterladen** (Sicherungskopie als JSON-Datei).
-- Die anderen merken nicht, dass es einen Admin gibt: Für sie existiert die Verwaltung nicht.
+  - **Überall abmelden**, **Profil löschen**
+  - Getränk **eintragen** (Getränk und Uhrzeit wählen)
+  - einzelne Getränke löschen oder privat/geteilt umstellen
+- Hinweis für alle, Anmeldungen sperren, **Alle Daten herunterladen**.
+- Die anderen merken nicht, dass es einen Admin gibt.
 
 ---
 
 ## Später etwas ändern
 
-**Neue Version der Webseite hochladen** (z. B. wenn ich dir eine geänderte `index.html` mache):
-1. GitHub → Repository `promillerechner` → Ordner `public` öffnen.
-2. **Add file → Upload files** → die neue `index.html` hineinziehen → **Commit changes**.
-   Gleicher Dateiname = die alte Datei wird ersetzt.
-3. Render merkt das automatisch und baut die Seite in 2–3 Minuten neu. Die Daten bleiben erhalten.
-   Für `server.js` gleich, nur im Hauptordner statt in `public`.
+**Neue Version hochladen** (z. B. eine neue `index.html` von mir):
+GitHub → Repository `pegelstand` → Ordner `public` → **Add file → Upload files** → Datei hineinziehen →
+**Commit changes**. Render baut die Seite in 2–3 Minuten neu, die Daten bleiben erhalten.
+`server.js` gleich, aber im Hauptordner.
 
-**Admin-Passwort ändern:** Render → dein Service → links **Environment** → bei `ADMIN_PASSWORD`
-auf **Edit** → neuer Wert → **Save, rebuild, and deploy**. Danach mit dem neuen Passwort anmelden.
+**Admin-Passwort oder -Name ändern:** Render → `pegelstand` → links **Environment** → Wert bei
+`ADMIN_PASSWORD` bzw. `ADMIN_NAME` ändern → **Save, rebuild, and deploy**.
 
-**Admin-Name ändern:** genauso bei `ADMIN_NAME`. Der alte Name verliert die Admin-Rechte automatisch.
+**Schlüssel läuft ab:** GitHub schickt vorher eine E-Mail. Dann
+<https://github.com/settings/personal-access-tokens> → Schlüssel `pegelstand` → **Regenerate token** →
+neuen Schlüssel kopieren → bei Render `GITHUB_TOKEN` ersetzen → **Save, rebuild, and deploy**.
 
-**Schlüssel läuft ab:** GitHub schickt vorher eine E-Mail. Dann wie in Teil 2 B einen neuen Schlüssel
-erstellen (oder beim alten auf **Regenerate token** klicken) und in Render bei `GITHUB_TOKEN` ersetzen →
-**Save, rebuild, and deploy**. Die Daten bleiben erhalten.
-
-**Daten anschauen / sichern:** Im Repository `promille-daten` liegt `data.json` mit allen Profilen und
-Getränken (Passwörter nur verschlüsselt). Unter „History“ siehst du jede frühere Version.
+**Daten ansehen / alte Version zurückholen:** Repository `pegelstand-daten` → `data.json` → **History**.
+Passwörter stehen dort nur verschlüsselt.
 
 ---
 
 ## Gut zu wissen
 
-- **Erster Aufruf ist langsam:** Die Gratis-Version von Render schläft nach 15 Minuten ohne Besucher ein.
-  Der nächste Aufruf dauert dann bis zu 1 Minute. Danach ist sie wieder schnell.
-  Am besten vor dem Ausgang einmal kurz öffnen.
-- **Kosten:** Render Free und private GitHub-Repositories sind gratis.
-- **Daten bleiben erhalten:** Auch wenn Render schläft oder neu startet, holt die Seite alles aus
-  `promille-daten` zurück. Gespeichert wird 3 Sekunden nach jeder Änderung und beim Einschlafen.
-- **Passwörter** werden verschlüsselt gespeichert – auch du als Admin siehst sie nicht,
-  kannst aber jederzeit ein neues setzen.
+- **Erster Aufruf langsam:** Nach 15 Minuten ohne Besucher schläft die Gratis-Version ein. Der nächste
+  Aufruf dauert bis zu 1 Minute. Tipp: vor dem Ausgang einmal öffnen.
+- **Kosten:** alles gratis, keine Kreditkarte.
+- **Daten bleiben:** Gespeichert wird 3 Sekunden nach jeder Änderung und beim Einschlafen.
+- **Passwörter** sind verschlüsselt gespeichert – du kannst sie nicht lesen, aber neue setzen.
 
 ---
 
 ## Wenn etwas nicht klappt
 
+Fehlermeldungen findest du bei Render → `pegelstand` → links **Logs**.
+
 | Problem | Lösung |
 |---|---|
-| Render-Log: `npm ERR! … package.json` oder `Cannot find module` | `package.json` liegt nicht ganz oben im Repository. Liegt alles in einem Unterordner `online`: Render → **Settings** → **Root Directory** = `online` → speichern. |
-| Seite zeigt nur „Not Found“ oder ist leer | Ordner `public` mit `index.html` fehlt auf GitHub → Teil 1, Schritt 9. |
-| Log: `Speicher: Datei …` | `GITHUB_TOKEN` oder `GITHUB_REPO` fehlt oder ist falsch geschrieben. Render → **Environment** prüfen → **Save, rebuild, and deploy**. |
-| Log: `GitHub 401` | Schlüssel falsch kopiert oder abgelaufen → neuen Schlüssel (Teil 2 B) in `GITHUB_TOKEN` eintragen. |
-| Log: `GitHub 404` oder `Speicherfehler GitHub: … 403` | `GITHUB_REPO` falsch geschrieben (genau `Name/promille-daten`) oder der Schlüssel hat keinen Zugriff auf `promille-daten` bzw. nicht „Contents: Read and write“. Schlüssel in GitHub bearbeiten. |
-| Seite startet dauernd neu | Du hast bei `GITHUB_REPO` das Repository `promillerechner` statt `promille-daten` eingetragen. |
-| (Neon) `password authentication failed` oder `ENOTFOUND` | `DATABASE_URL` falsch kopiert. In Neon nochmals **Connect** → Passwort anzeigen → neu kopieren → in Render ersetzen. |
-| Log: `Kein Admin gesetzt` | `ADMIN_NAME` oder `ADMIN_PASSWORD` fehlt, oder das Passwort hat weniger als 4 Zeichen. |
-| Admin-Anmeldung klappt nicht | „Ich habe schon ein Profil“ wählen, nicht „Neu hier“. Name und Passwort genau wie in Render (beim Passwort Gross-/Kleinschreibung beachten). |
-| Ich sehe keine „Verwaltung“ | Du bist mit einem anderen Profil angemeldet. Einstellungen → **Abmelden** → als Admin neu anmelden. |
-| Jemand hat sein Passwort vergessen | Verwaltung → Person aufklappen → „Neues Passwort“ eintragen → **Speichern** → der Person sagen. |
+| Render zeigt nur `aaregou`, nicht `pegelstand` | Teil 3, Schritt 2: Render auf GitHub Zugriff geben. |
+| Log: `npm ERR! … package.json` | `package.json` liegt nicht direkt im Repository `pegelstand`. Liegt alles in einem Unterordner `online`: Render → **Settings** → **Root Directory** = `online` → speichern. |
+| Seite zeigt „Not Found“ oder ist leer | Ordner `public` mit `index.html` fehlt → Teil 1, Schritt 6. |
+| Log: `Speicher: Datei …` | `GITHUB_TOKEN` oder `GITHUB_REPO` fehlt oder ist falsch geschrieben → **Environment** prüfen. |
+| Log: `GitHub 401` | Schlüssel falsch kopiert oder abgelaufen → neuen machen (Teil 2 B). |
+| Log: `GitHub 404` oder `403` | `GITHUB_REPO` muss genau `Jiggler67/pegelstand-daten` heissen, und der Schlüssel braucht Zugriff auf `pegelstand-daten` mit **Contents: Read and write**. |
+| Seite startet dauernd neu | Bei `GITHUB_REPO` steht `pegelstand` statt `pegelstand-daten`. |
+| Log: `Kein Admin gesetzt` | `ADMIN_NAME` oder `ADMIN_PASSWORD` fehlt, oder das Passwort ist kürzer als 4 Zeichen. |
+| Admin-Anmeldung klappt nicht | „Ich habe schon ein Profil“ wählen. Name und Passwort genau wie bei Render. |
+| Keine „Verwaltung“ sichtbar | Mit anderem Profil angemeldet → Einstellungen → **Abmelden** → als Admin anmelden. |
+| Jemand hat das Passwort vergessen | Verwaltung → Person → „Neues Passwort“ → **Speichern** → der Person sagen. |
 | „Zu viele Versuche. Warte ein paar Minuten.“ | Schutz gegen Passwort-Raten: 10 Minuten warten. |
-
-Die Protokolle findest du jederzeit in Render → dein Service → links **Logs**.
 
 ---
 
+## Variante mit Datenbank (optional)
+
+Statt `GITHUB_TOKEN` und `GITHUB_REPO` geht auch eine Gratis-Datenbank von <https://neon.tech>
+(Anmeldung mit GitHub → Projekt in Region Frankfurt → **Connect** → Text `postgresql://…` kopieren).
+Den Text bei Render als `DATABASE_URL` eintragen. Ist `DATABASE_URL` gesetzt, wird die Datenbank benutzt.
+
 ## Lokal ausprobieren (optional)
 
-Mit installiertem Node.js im Ordner `online`:
+Mit Node.js im Ordner `online`:
 
 ```powershell
 $env:ADMIN_NAME="Admin"; $env:ADMIN_PASSWORD="test1234"; node server.js
 ```
 
-Dann <http://localhost:3000> öffnen. Ohne `DATABASE_URL` werden die Daten in `data/data.json`
-gespeichert (nur zum Testen, nicht hochladen).
+Dann <http://localhost:3000> öffnen. Ohne GitHub-Schlüssel und Datenbank landen die Daten in
+`data/data.json` (nur zum Testen).

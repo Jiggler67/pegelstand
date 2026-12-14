@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#5a0f2e">
-<title>Promillerechner</title>
+<title>Pegelstand</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
@@ -246,7 +246,7 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
 
 <section class="band top">
   <div class="in head">
-    <h1>Promillerechner</h1>
+    <h1>Pegelstand</h1>
     <div class="hb">
       <button type="button" class="gear share" id="sharebtn" aria-pressed="false" hidden title="Teilen-Modus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c3 .2 5 2.6 5 5.8"/></svg><span><span class="lt">Teilen </span><span id="sharetx">aus</span></span></button>
       <button type="button" class="gear" id="loginbtn" hidden><span style="display:inline">Anmelden</span></button>
@@ -958,7 +958,7 @@ $('ausers').addEventListener('click',async e=>{
   }catch(er){toast(er.message)}});
 $('asavecfg').addEventListener('click',async()=>{try{await API('PUT','/api/admin/config',{regOpen:$('aregopen').checked,notice:$('anotice').value});showNotice($('anotice').value.trim());toast('Gespeichert')}catch(e){toast(e.message)}});
 $('areload').addEventListener('click',loadAdmin);
-$('aexport').addEventListener('click',async()=>{try{const j=await API('GET','/api/admin/export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}));a.download='promillerechner-daten.json';a.click()}catch(e){toast(e.message)}});
+$('aexport').addEventListener('click',async()=>{try{const j=await API('GET','/api/admin/export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}));a.download='pegelstand-daten.json';a.click()}catch(e){toast(e.message)}});
 
 /* ================= Start ================= */
 loadMe();
