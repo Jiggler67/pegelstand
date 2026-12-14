@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5a0f2e">
+<title>Promillerechner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* 60 % neutral (weiss / nacht), 30 % weinrot, 10 % zitronengelb */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#140a0f);--card:light-dark(#f6f2f4,#20141a);--line:light-dark(#e6dde1,#3a2a31);
+--ink:light-dark(#1d1218,#f4ecef);--mute:light-dark(#6b5a62,#b9a6ae);--field:light-dark(#ffffff,#140a0f);
+--wr:#5a0f2e;--wr2:#47091f;--wrt:light-dark(#5a0f2e,#ff9cbf);--wrs:light-dark(#f3e3ea,#34121f);--soft:#f1cfdc;
+--ac:#f2e94e;--acink:#2a1a05}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px);font-weight:800}
+h2{font-size:clamp(22px,3vw,28px);font-weight:800;margin-bottom:14px}
+h3{font-size:18px;font-weight:600;margin-bottom:8px}
+p{margin:0 0 10px}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+:focus-visible{outline:3px solid var(--wrt);outline-offset:2px}
+.note{font-size:13px;color:var(--mute)}
+.err{color:#c8102e;font-size:14px;min-height:1.2em;margin:6px 0}
+
+/* Kopf (30 % weinrot) */
+.top{background:var(--wr);color:#fff;padding-top:max(18px,env(safe-area-inset-top))}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.hb{display:flex;gap:8px;align-items:center}
+.gear{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:44px;padding:0 14px;border-radius:99px;border:1.5px solid #ffffff55;background:none;color:#fff;cursor:pointer;font-weight:600}
+.gear:hover{background:#ffffff1a}
+.gear svg{width:20px;height:20px;flex:none}
+.share{border-color:#ffffff55}
+.share[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--acink)}
+.top .in.res{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(18px,4vw,44px)}
+.sub{color:var(--soft)}
+.big{font-size:clamp(64px,10vw,108px);font-weight:800;line-height:.95;margin-top:10px;letter-spacing:-.02em}
+.big small{font-size:.4em;font-weight:600;margin-left:6px}
+.lvl{display:inline-block;background:#ffffff22;color:#fff;font-weight:600;padding:4px 12px;border-radius:99px;margin:12px 0 6px}
+.lvl.hi{background:var(--ac);color:var(--acink)}
+.lvltx{color:var(--soft);font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin-top:18px;border-top:1px solid #ffffff33;padding-top:14px}
+.figs b{display:block;font-size:21px;font-weight:800;line-height:1.1}
+.figs span{font-size:13px;color:var(--soft)}
+.chartbox{background:var(--wr2);border-radius:18px;padding:14px 10px 6px;display:flex;flex-direction:column}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--soft);padding:0 8px 8px}
+.lg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;background:#fff}
+#chart{width:100%;flex:1;min-height:240px;display:block}
+.notice{background:var(--ac);color:var(--acink);font-weight:600;padding:10px max(5vw,16px);text-align:center}
+
+/* Navigation: oben als Reiter, auf dem Handy unten */
+nav#nav{background:var(--wr);border-top:1px solid #ffffff22;display:flex;justify-content:center;gap:4px;padding:0 max(5vw,16px);position:sticky;top:0;z-index:4}
+nav#nav button{display:flex;align-items:center;gap:8px;height:50px;padding:0 18px;border:0;background:none;color:var(--soft);font-weight:600;cursor:pointer;border-bottom:3px solid transparent}
+nav#nav button[aria-current=page]{color:#fff;border-bottom-color:var(--ac)}
+nav#nav svg{width:20px;height:20px}
+
+/* Inhalt (60 % neutral) */
+.grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(18px,3vw,32px);align-items:start}
+.card{background:var(--card);border-radius:18px;padding:clamp(16px,2.5vw,26px)}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+input[type=number],input[type=time],input[type=text],input[type=password],select,textarea{width:100%;height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);padding:0 10px}
+textarea{height:80px;padding:10px;resize:vertical}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--field);margin-bottom:14px}
+.seg button{flex:1;height:44px;border:0;background:none;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--wr);color:#fff}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--wrt)}
+.btn.ac{background:var(--ac);border-color:var(--ac);color:var(--acink)}
+.btn.wr{background:var(--wr);border-color:var(--wr);color:#fff}
+.btn.sm{height:40px;padding:0 14px;font-size:15px}
+.btn.danger{color:#c8102e}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Getränkeauswahl */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tab{height:40px;padding:0 18px;border-radius:99px;border:0;background:var(--line);color:var(--mute);cursor:pointer;font-weight:600;flex:none}
+.tab[aria-selected=true]{background:var(--wr);color:#fff}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 8px;margin-bottom:8px}
+.dk{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;border:0;background:none;cursor:pointer;padding:4px 2px;border-radius:14px}
+.dk .ic{width:68px;height:68px;border-radius:50%;background:var(--wrs);display:grid;place-items:center;transition:transform .12s}
+.dk:hover .ic{transform:scale(1.06)}
+.dk:active .ic{transform:scale(.94)}
+.dk .ic svg{width:46px;height:46px}
+.dk b{font-size:14px;font-weight:600;line-height:1.2}
+.dk small{font-size:13px;color:var(--mute);line-height:1.2}
+.dk .ct{position:absolute;top:0;right:calc(50% - 40px);min-width:24px;height:24px;padding:0 6px;border-radius:99px;background:var(--ac);color:var(--acink);font-size:13px;font-weight:800;display:grid;place-items:center}
+.own{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:10px;align-items:end;margin-bottom:12px}
+.list{margin-top:18px;border-top:1.5px solid var(--line)}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 4px}
+.lh h3{margin:0}
+.lh h3 span{font-size:14px;color:var(--mute);font-weight:500}
+.it{display:grid;grid-template-columns:44px minmax(0,1fr) 110px 44px 44px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.it .mi{width:44px;height:44px;border-radius:50%;background:var(--wrs);display:grid;place-items:center}
+.it .mi svg{width:30px;height:30px}
+.it b{display:block;font-weight:600;line-height:1.2}
+.it small{color:var(--mute);font-size:13px}
+.tl{display:flex;flex-direction:column;font-size:12px;font-weight:500;color:var(--mute);margin:0}
+.ib{width:44px;height:44px;border:0;border-radius:10px;background:none;cursor:pointer;color:var(--mute);font-size:20px;display:grid;place-items:center}
+.ib svg{width:20px;height:20px}
+.ib:hover{background:var(--line);color:var(--ink)}
+.ib[aria-expanded=true]{background:var(--wrs);color:var(--wrt)}
+.ib.sh[aria-pressed=true]{background:var(--ac);color:var(--acink)}
+.ed{grid-column:2/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:6px}
+.ed label{font-size:12px;font-weight:500;color:var(--mute)}
+.empty{padding:16px 0;color:var(--mute)}
+.rng .h{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}
+.rng .h output{color:var(--wrt)}
+input[type=range]{width:100%;height:32px;accent-color:var(--wr)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chip{height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--field);cursor:pointer}
+.chip.on{background:var(--ac);border-color:var(--ac);color:var(--acink);font-weight:600}
+
+/* Gruppe & Statistik */
+.vhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.vhead h2{margin:0}
+.rank{display:flex;flex-direction:column;gap:8px}
+.pr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px 14px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--wr);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+.pr.me .av{background:var(--ac);color:var(--acink)}
+.pr b{font-weight:600}
+.pr small{display:block;color:var(--mute);font-size:13px}
+.pr .val{font-size:26px;font-weight:800;text-align:right;line-height:1}
+.pr .val small{text-align:right}
+.bar{height:8px;border-radius:99px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--wr);border-radius:99px}
+.bar i.hi{background:var(--ac)}
+.feed{display:flex;flex-direction:column}
+.fe{display:grid;grid-template-columns:56px 36px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.fe time{font-weight:600;font-variant-numeric:tabular-nums}
+.fe .mi{width:36px;height:36px;border-radius:50%;background:var(--wrs);display:grid;place-items:center}
+.fe .mi svg{width:24px;height:24px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:22px}
+.tile{background:var(--card);border-radius:14px;padding:14px}
+.tile b{display:block;font-size:30px;font-weight:800;line-height:1.05}
+.tile span{font-size:14px;color:var(--mute)}
+.tile.key{background:var(--wr);color:#fff}.tile.key span{color:var(--soft)}
+.blk{margin-bottom:26px}
+.hb2{display:grid;grid-template-columns:minmax(80px,160px) minmax(0,1fr) 56px;gap:10px;align-items:center;margin-bottom:6px;font-size:15px}
+.hb2 .bar{margin:0;height:14px}
+.hb2 span:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.cols{display:flex;align-items:flex-end;gap:3px;height:130px;border-bottom:1.5px solid var(--line)}
+.cols div{flex:1;background:var(--wr);border-radius:4px 4px 0 0;min-height:2px}
+.cols div.mx{background:var(--ac)}
+.cl{display:flex;gap:3px;font-size:12px;color:var(--mute);margin-top:4px}
+.cl span{flex:1;text-align:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,32px)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+
+/* Verwaltung */
+details.adm{background:var(--card);border-radius:14px;margin-bottom:8px}
+details.adm summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
+details.adm summary::-webkit-details-marker{display:none}
+details.adm .body{padding:0 14px 16px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mute);margin-left:6px}
+.tag.on{background:var(--ac);color:var(--acink)}
+.ad{display:grid;grid-template-columns:minmax(0,1fr) 90px 44px 44px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.ad small{color:var(--mute)}
+
+/* Seitenmenüs */
+dialog.side{margin:0 0 0 auto;width:min(440px,100%);height:100%;max-height:none;max-width:none;border:0;padding:0;background:var(--bg);color:var(--ink);box-shadow:-10px 0 40px #0005}
+dialog::backdrop{background:#14060c99}
+.sh{background:var(--wr);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:18px 20px;padding-top:max(18px,env(safe-area-inset-top));position:sticky;top:0;z-index:1}
+.sh h2{margin:0;font-size:26px}
+.sh button{width:44px;height:44px;border-radius:10px;border:1.5px solid #ffffff55;background:none;color:#fff;font-size:22px;cursor:pointer}
+.sb{padding:20px}
+.sb p{font-size:15px}
+.grp{padding-bottom:18px;margin-bottom:18px;border-bottom:1.5px solid var(--line)}
+.scale{display:flex;flex-direction:column;gap:6px}
+.sc{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card)}
+.sc b{font-size:16px;white-space:nowrap}
+.sc .t{font-weight:600}
+.sc .d{font-size:15px;color:var(--mute)}
+.sc.cur{background:var(--wr);color:#fff}
+.sc.cur .d{color:var(--soft)}
+.sc.cur .t::after{content:" · aktuell";color:var(--ac)}
+
+/* Anmeldung */
+dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+#login .lhd{background:var(--wr);color:#fff;padding:22px 22px 18px}
+#login .lhd p{color:var(--soft);margin:8px 0 0;font-size:15px}
+#login form{padding:20px 22px 22px}
+#login .fld{margin-bottom:12px}
+.link{background:none;border:0;color:var(--wrt);text-decoration:underline;cursor:pointer;padding:8px 0;font-size:15px}
+
+#mini{position:fixed;top:0;left:0;right:0;z-index:6;background:var(--wr);color:#fff;display:flex;align-items:baseline;gap:12px;padding:10px max(5vw,16px);padding-top:max(10px,env(safe-area-inset-top));box-shadow:0 4px 16px #0003;transform:translateY(-110%);transition:transform .2s}
+#mini.on{transform:none}
+#mini b{font-size:24px;font-weight:800;line-height:1}
+#mini span{font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 10px 10px 18px;border-radius:12px;display:none;gap:12px;align-items:center;box-shadow:0 6px 20px #0004;z-index:9;white-space:nowrap}
+#toast button{background:var(--ac);color:var(--acink);border:0;border-radius:8px;height:36px;padding:0 12px;font-weight:600;cursor:pointer}
+.foot{background:var(--wr);color:var(--soft);font-size:14px}
+.foot b{color:#fff}
+@media(prefers-reduced-motion:reduce){.dk .ic,#mini{transition:none}}
+@media(max-width:900px){.top .in.res,.grid,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){
+ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ nav#nav{position:fixed;top:auto;bottom:0;left:0;right:0;padding:0 0 env(safe-area-inset-bottom);border-top:0;box-shadow:0 -4px 16px #0003;gap:0}
+ nav#nav button{flex:1;flex-direction:column;justify-content:center;gap:2px;height:64px;padding:0;font-size:12px;border-bottom:0;border-top:3px solid transparent}
+ nav#nav button[aria-current=page]{border-top-color:var(--ac);border-bottom:0}
+ #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+ .gear span{display:none}.gear{padding:0;width:44px}
+ .share span{display:inline;font-size:14px}.share{width:auto;padding:0 10px;gap:5px}.share .lt{display:none}
+ .hb{gap:6px}
+ .head{margin-bottom:4px}.head h1{font-size:20px}
+ .top{padding-bottom:20px}
+ .top .in.res{gap:16px}
+ .big{font-size:60px;margin-top:6px;display:inline-block;margin-right:10px}
+ .lvl{margin:0;vertical-align:14px}
+ .lvltx,.hm{display:none}
+ .figs{margin-top:12px;padding-top:12px;gap:10px 14px}
+ .figs b{font-size:18px}
+ #chart{min-height:170px}
+ .chartbox .sub{display:none}
+ .card{padding:16px;border-radius:16px}
+ .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:0 16px}
+ .tabs::-webkit-scrollbar{display:none}
+ .shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 4px}
+ .it{grid-template-columns:40px minmax(0,1fr) 44px 44px 44px;row-gap:4px}
+ .it .mi{grid-row:span 2;width:40px;height:40px;align-self:start}
+ .it .tl{grid-column:2/-1;grid-row:2;flex-direction:row;align-items:center;gap:10px}
+ .it .tl input{width:auto;flex:1}
+ .ed{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .own{grid-template-columns:repeat(2,minmax(0,1fr))}.own .on{grid-column:1/-1}
+ .sb{padding:16px}.sc{grid-template-columns:84px minmax(0,1fr)}
+ .hb2{grid-template-columns:90px minmax(0,1fr) 48px;font-size:14px}
+ .tile b{font-size:26px}
+}
+</style>
+</head>
+<body>
+
+<div id="mini" aria-hidden="true"><b id="minv">0,00 ‰</b><span id="mint"></span></div>
+
+<section class="band top">
+  <div class="in head">
+    <h1>Promillerechner</h1>
+    <div class="hb">
+      <button type="button" class="gear share" id="sharebtn" aria-pressed="false" hidden title="Teilen-Modus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c3 .2 5 2.6 5 5.8"/></svg><span><span class="lt">Teilen </span><span id="sharetx">aus</span></span></button>
+      <button type="button" class="gear" id="loginbtn" hidden><span style="display:inline">Anmelden</span></button>
+      <button type="button" class="gear" data-open="inf" aria-label="Infos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.2v.1" stroke-linecap="round"/></svg><span>Infos</span></button>
+      <button type="button" class="gear" data-open="set" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Einstellungen</span></button>
+    </div>
+  </div>
+  <div class="in res">
+    <div>
+      <p class="sub" id="who">Geschätzter Blutalkohol <span id="qlabel">jetzt</span></p>
+      <div class="big"><span id="cur">0,00</span><small>‰</small></div>
+      <div class="lvl" id="lvl">Nüchtern</div>
+      <div id="curbr" class="sub">0,00 mg/l Atemalkohol</div>
+      <div class="lvltx" id="lvltx"></div>
+      <div class="figs">
+        <div><b id="peak">–</b><span id="peakt">Spitzenwert</span></div>
+        <div><b id="lim">–</b><span id="limt">Unter Grenzwert</span></div>
+        <div><b id="sober">–</b><span id="sobert">Wieder bei 0,0 ‰</span></div>
+        <div><b id="gram">–</b><span id="gramt">Reiner Alkohol</span></div>
+      </div>
+    </div>
+    <div class="chartbox">
+      <div class="lg"><span><i></i>Promille-Verlauf</span><span><i style="background:var(--ac)"></i>Grenzwert <span id="limlg">0,5</span> ‰</span><span><i style="background:#ffffff88;height:12px;width:2px"></i>Abfragezeit</span></div>
+      <svg id="chart" role="img" aria-label="Verlauf des Blutalkohols über die Zeit"></svg>
+      <p class="sub" style="margin:6px 8px 4px;font-size:14px">Nur eine Schätzung. Wer getrunken hat, fährt nicht.</p>
+    </div>
+  </div>
+</section>
+<div class="notice" id="notice" hidden></div>
+
+<nav id="nav" aria-label="Bereiche">
+  <button type="button" data-v="rechner" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 3h10l-1.5 17h-7z"/><path d="M7.6 9h8.8"/></svg>Rechner</button>
+  <button type="button" data-v="gruppe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c3 .2 5 2.6 5 5.8"/></svg>Gruppe</button>
+  <button type="button" data-v="statistik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Statistik</button>
+  <button type="button" data-v="verwaltung" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg>Verwaltung</button>
+</nav>
+
+<main>
+<!-- Rechner -->
+<section class="band" id="v-rechner">
+  <div class="in grid">
+    <div class="card">
+      <h2>Was hast du getrunken?</h2>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="shelf" id="shelf"></div>
+      <div id="own" hidden>
+        <div class="own">
+          <div class="on"><label for="on">Name</label><input id="on" type="text" maxlength="30" value="Mischgetränk"></div>
+          <div><label for="oml">Ganzes Glas ml</label><input id="oml" type="number" min="1" step="10" inputmode="decimal" value="300"></div>
+          <div><label for="oa">Vol. % des Alkohols</label><input id="oa" type="number" min="0.1" max="96" step="0.1" inputmode="decimal" value="40"></div>
+        </div>
+        <div class="rng">
+          <div class="h"><label for="osh">Mischverhältnis</label><output id="osho"></output></div>
+          <input id="osh" type="range" min="5" max="100" step="5" value="40">
+        </div>
+        <button type="button" class="btn ac" id="oadd" style="width:100%;margin:8px 0 12px">Hinzufügen</button>
+      </div>
+      <p class="note" id="addnote">Antippen fügt ein Getränk mit der Uhrzeit jetzt hinzu.</p>
+      <div class="list">
+        <div class="lh"><h3>Letzte 24 Stunden <span id="cnt"></span></h3></div>
+        <div id="list"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Person</h2>
+      <label>Geschlecht</label>
+      <div class="seg" id="sex">
+        <button type="button" data-v="m" aria-pressed="true">Mann</button>
+        <button type="button" data-v="f" aria-pressed="false">Frau</button>
+      </div>
+      <div class="row">
+        <div><label for="age">Alter</label><input id="age" type="number" min="10" max="110" inputmode="numeric"></div>
+        <div><label for="h">Grösse cm</label><input id="h" type="number" min="100" max="230" inputmode="numeric"></div>
+        <div><label for="w">Gewicht kg</label><input id="w" type="number" min="30" max="250" inputmode="decimal"></div>
+      </div>
+      <label for="food">Mageninhalt</label>
+      <select id="food" style="margin-bottom:14px">
+        <option value="empty">Nüchtern – nichts gegessen</option>
+        <option value="snack">Kleiner Snack</option>
+        <option value="meal">Normale Mahlzeit</option>
+        <option value="big">Grosses, fettiges Essen</option>
+      </select>
+      <label>Promille anzeigen für</label>
+      <div class="seg" id="qmode">
+        <button type="button" data-v="now" aria-pressed="true">Jetzt (live)</button>
+        <button type="button" data-v="at" aria-pressed="false">Andere Uhrzeit</button>
+      </div>
+      <div id="qwrap" hidden><label for="qtime">Uhrzeit</label><input id="qtime" type="time"></div>
+      <p class="note" id="qnote">Der Wert oben läuft mit der Uhr mit.</p>
+      <p class="note" id="sharenote"></p>
+    </div>
+  </div>
+</section>
+
+<!-- Gruppe -->
+<section class="band" id="v-gruppe" hidden>
+  <div class="in">
+    <div class="vhead"><h2>Wer ist wie drauf?</h2><span class="note" id="gupd"></span></div>
+    <div id="gmsg"></div>
+    <div class="two">
+      <div><h3>Gerade jetzt</h3><div class="rank" id="grank"></div></div>
+      <div><h3>Zuletzt getrunken</h3><div class="feed" id="gfeed"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Statistik -->
+<section class="band" id="v-statistik" hidden>
+  <div class="in">
+    <div class="vhead"><h2>Statistik</h2>
+      <div class="seg" id="sscope" style="margin:0;min-width:220px">
+        <button type="button" data-v="me" aria-pressed="true">Ich</button>
+        <button type="button" data-v="group" aria-pressed="false">Gruppe</button>
+      </div>
+    </div>
+    <div class="chips" id="speriod" style="margin-bottom:18px"></div>
+    <div id="sbody"></div>
+  </div>
+</section>
+
+<!-- Verwaltung (nur für den Admin sichtbar) -->
+<section class="band" id="v-verwaltung" hidden>
+  <div class="in">
+    <div class="vhead"><h2>Verwaltung</h2><div class="btns"><button type="button" class="btn sm" id="aexport">Alle Daten herunterladen</button><button type="button" class="btn sm" id="areload">Neu laden</button></div></div>
+    <div class="two" style="margin-bottom:24px">
+      <div class="card">
+        <h3>Seite</h3>
+        <label style="display:flex;gap:10px;align-items:center;font-weight:500;margin-bottom:12px"><input type="checkbox" id="aregopen" style="width:22px;height:22px;accent-color:var(--wr)"> Neue Profile dürfen sich anmelden</label>
+        <label for="anotice">Hinweis oben für alle</label>
+        <textarea id="anotice" maxlength="300" placeholder="z. B. Heute Abend Treffpunkt 20 Uhr"></textarea>
+        <div class="btns" style="margin-top:10px"><button type="button" class="btn wr" id="asavecfg">Speichern</button></div>
+      </div>
+      <div class="card"><h3>Überblick</h3><div class="tiles" id="atiles" style="margin:0"></div></div>
+    </div>
+    <h3>Personen</h3>
+    <div id="ausers"></div>
+  </div>
+</section>
+</main>
+
+<footer class="band foot"><div class="in"><b>Wer getrunken hat, fährt nicht.</b> Alle Werte sind Schätzungen ohne Gewähr.</div></footer>
+
+<dialog id="login" aria-labelledby="lh">
+  <div class="lhd"><h2 id="lh">Willkommen</h2><p>Mit einem Profil sind deine Getränke auf jedem Gerät da, und du kannst sie mit der Gruppe teilen – nur wenn du willst.</p></div>
+  <form id="lform" novalidate>
+    <div class="seg" id="lmode">
+      <button type="button" data-v="new" aria-pressed="true">Neu hier</button>
+      <button type="button" data-v="old" aria-pressed="false">Ich habe schon ein Profil</button>
+    </div>
+    <div class="fld"><label for="lname">Name</label><input id="lname" type="text" autocomplete="username" maxlength="20" placeholder="Dein Name" autocapitalize="words"></div>
+    <div class="fld"><label for="lpw">Passwort</label><input id="lpw" type="password" autocomplete="new-password" placeholder="Mindestens 4 Zeichen"></div>
+    <p class="note">Merk dir Name und Passwort, dann kommst du auch auf einem anderen Handy in dein Profil.</p>
+    <p class="err" id="lerr"></p>
+    <button type="submit" class="btn ac" style="width:100%" id="lsubmit">Weiter</button>
+    <button type="button" class="link" id="llocal">Ohne Profil weiter (nur auf diesem Gerät)</button>
+  </form>
+</dialog>
+
+<dialog id="inf" class="side" aria-labelledby="infh">
+  <div class="sh"><h2 id="infh">Infos</h2><button type="button" class="cls" aria-label="Infos schliessen">×</button></div>
+  <div class="sb">
+    <div class="grp">
+      <h3>Was der Wert ungefähr bedeutet</h3>
+      <div class="scale" id="scale"></div>
+      <p class="note" style="margin-top:10px">Richtwerte – die Wirkung ist von Mensch zu Mensch verschieden. Notfall in der Schweiz: Sanität 144, europaweit 112.</p>
+    </div>
+    <div class="grp"><h3>Teilen</h3><p>Ist „Teilen“ oben eingeschaltet, sehen die anderen in „Gruppe“ jedes neue Getränk und deinen geschätzten Promillewert. Was du bei ausgeschaltetem Teilen einträgst, bleibt privat. Bei jedem Getränk kannst du es später mit dem Personen-Knopf noch umstellen oder es löschen.</p></div>
+    <div class="grp"><h3>Welche Uhrzeiten zählen</h3><p>Bei jedem Getränk zählt die Uhrzeit, zu der du <b>angefangen</b> hast. Unter „Promille anzeigen für“ wählst du, für welchen Moment der Wert oben gilt: „Jetzt“ läuft live mit der Uhr mit, „Andere Uhrzeit“ zeigt den Wert zu einem beliebigen Zeitpunkt, zum Beispiel morgen früh.</p></div>
+    <div class="grp"><h3>So wird gerechnet</h3><p>Pro Getränk: Menge × Alkoholgehalt × 0,789 g/ml ergibt die Gramm reinen Alkohols. Bei einem Mischgetränk zählt nur der Anteil des alkoholischen Getränks. Davon wird das Resorptionsdefizit abgezogen. Der Rest verteilt sich im Körperwasser: bei Watson BAK = 0,8 × A ÷ (1,055 × Körperwasser), bei Widmark und Seidl BAK = A ÷ (r × Gewicht).</p></div>
+    <div class="grp"><h3>Zeitverlauf</h3><p>Jedes Getränk geht während der Trinkdauer plus der Aufnahmezeit gleichmässig ins Blut, gleichzeitig baut die Leber ab: ab etwa 0,5 ‰ eine feste Menge pro Stunde, bei kleinen Werten langsamer. Die Kurve wird Minute für Minute berechnet.</p></div>
+    <div><h3>Grenzen</h3><p>Medikamente, Müdigkeit, Krankheit und Trinkgewohnheit verändern den Wert. Echte Messungen können deutlich abweichen. Der Rechner ersetzt keinen Atem- oder Bluttest und sagt nie, ob man fahren darf.</p></div>
+  </div>
+</dialog>
+
+<dialog id="set" class="side" aria-labelledby="seth">
+  <div class="sh"><h2 id="seth">Einstellungen</h2><button type="button" class="cls" aria-label="Einstellungen schliessen">×</button></div>
+  <div class="sb">
+    <div class="grp" id="acc">
+      <h3 id="accname">Profil</h3>
+      <div id="acc-in" hidden>
+        <p class="note">Angemeldet. Dein Profil ist auf jedem Gerät verfügbar.</p>
+        <details style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:600;padding:8px 0">Passwort ändern</summary>
+          <div style="padding-top:8px"><label for="pwold">Bisheriges Passwort</label><input id="pwold" type="password" autocomplete="current-password" style="margin-bottom:8px">
+          <label for="pwnew">Neues Passwort</label><input id="pwnew" type="password" autocomplete="new-password" style="margin-bottom:8px">
+          <p class="err" id="pwerr"></p><button type="button" class="btn sm" id="pwsave">Passwort speichern</button></div>
+        </details>
+        <div class="btns"><button type="button" class="btn sm" id="logout">Abmelden</button><button type="button" class="btn sm danger" id="delall">Alle meine Getränke löschen</button><button type="button" class="btn sm danger" id="delacc">Profil löschen</button></div>
+      </div>
+      <div id="acc-out" hidden>
+        <p class="note">Du nutzt den Rechner ohne Profil. Deine Getränke sind nur auf diesem Gerät gespeichert.</p>
+        <button type="button" class="btn ac sm" id="tologin">Anmelden oder Profil erstellen</button>
+      </div>
+    </div>
+    <div class="grp">
+      <label for="model">Berechnungsmodell</label>
+      <select id="model" style="margin-bottom:8px">
+        <option value="watson">Watson (Körperwasser, genauer)</option>
+        <option value="seidl">Seidl (Grösse &amp; Gewicht)</option>
+        <option value="widmark">Widmark klassisch</option>
+        <option value="manual">Eigener r-Faktor</option>
+      </select>
+      <p class="note" id="rinfo"></p>
+      <div class="rng" id="rmanwrap" hidden>
+        <div class="h"><label for="rman">Verteilungsfaktor r</label><output id="rmano"></output></div>
+        <input id="rman" type="range" min="0.4" max="0.9" step="0.01">
+      </div>
+    </div>
+    <div class="grp rng">
+      <div class="h"><label for="beta">Abbaurate pro Stunde</label><output id="betao"></output></div>
+      <input id="beta" type="range" min="0.08" max="0.25" step="0.01">
+      <p class="note">Meist 0,10–0,20 ‰/h, im Schnitt etwa 0,15. Weder Kaffee noch Schlaf beschleunigen sie. Unter etwa 0,3 ‰ baut der Körper langsamer ab.</p>
+    </div>
+    <div class="grp rng">
+      <div class="h"><label for="def">Resorptionsdefizit</label><output id="defo"></output></div>
+      <input id="def" type="range" min="0" max="35" step="1">
+      <p class="note">Anteil Alkohol, der nie ins Blut gelangt: etwa 10–30 %. Wird beim Mageninhalt automatisch angepasst.</p>
+    </div>
+    <div class="grp rng">
+      <div class="h"><label for="ta">Aufnahmezeit pro Getränk</label><output id="tao"></output></div>
+      <input id="ta" type="range" min="15" max="150" step="5">
+      <p class="note">Wie lange es dauert, bis ein Getränk ganz im Blut ist. Mit vollem Magen länger.</p>
+    </div>
+    <div class="grp">
+      <label>Grenzwert</label>
+      <div class="chips" id="limits"></div>
+      <p class="note">Schweiz: 0,5 ‰ allgemein, 0,1 ‰ für Neulenkende (Ausweis auf Probe) und Berufsfahrer. Ab 0,8 ‰ gilt es als schwere Widerhandlung.</p>
+    </div>
+    <button type="button" class="btn" id="resetset">Auf Standard zurücksetzen</button>
+  </div>
+</dialog>
+
+<div id="toast" role="status"><span id="toasttx"></span><button type="button" id="undo">Rückgängig</button></div>
+
+<script>
+{
+/* ================= Icons ================= */
+const G='fill="#ffffffcc" stroke="#5a0f2e" stroke-width="2" stroke-linejoin="round"';
+const BEER='#f0b429',WINE='#9b1b4a',WHITE='#e9d96a',CLEAR='#cfe8f0',ORANGE='#f27a3a',PINK='#f06292';
+const IC={
+ stange:c=>`<path d="M16 7h16l-2 35H18z" ${G}/><path d="M16.8 17h14.4L30 41H18z" fill="${c}"/><path d="M15 6.5h18v6c0 2-2 3-4 3H19c-2 0-4-1-4-3z" fill="#fff" stroke="#5a0f2e" stroke-width="2"/>`,
+ humpen:c=>`<path d="M13 8h22l-2 34H15z" ${G}/><path d="M13.8 17h20.4L33 41H15z" fill="${c}"/><path d="M12 7h24v6c0 2-2 3-4 3H16c-2 0-4-1-4-3z" fill="#fff" stroke="#5a0f2e" stroke-width="2"/>`,
+ flasche:c=>`<rect x="20.5" y="4" width="7" height="13" rx="1.5" fill="${c}" stroke="#5a0f2e" stroke-width="2"/><path d="M20.5 15c-4 3-5 5-5 9v16c0 2 1 3 3 3h11c2 0 3-1 3-3V24c0-4-1-6-5-9z" fill="${c}" stroke="#5a0f2e" stroke-width="2"/><rect x="17.5" y="26" width="13" height="9" rx="1" fill="#fff"/>`,
+ dose:c=>`<rect x="14" y="8" width="20" height="34" rx="4" fill="#d9d4d6" stroke="#5a0f2e" stroke-width="2"/><rect x="14" y="17" width="20" height="16" fill="${c}"/><path d="M17 8.5h14" stroke="#5a0f2e" stroke-width="2"/>`,
+ mass:c=>`<path d="M34 16h4c3 0 4 2 4 5v8c0 3-1 5-4 5h-4" fill="none" stroke="#5a0f2e" stroke-width="3"/><rect x="9" y="10" width="26" height="32" rx="3" ${G}/><rect x="10" y="18" width="24" height="23" rx="2" fill="${c}"/><path d="M8 9h28v6c0 2-2 3-4 3H12c-2 0-4-1-4-3z" fill="#fff" stroke="#5a0f2e" stroke-width="2"/>`,
+ wein:(c,l=0.5)=>{const y=10+(1-l)*12;return`<path d="M14 7h20c0 13-4 19-10 19S14 20 14 7z" ${G}/><path d="M${14.4+(y-10)*.05} ${y}h${19.2-(y-10)*.1}c-.8 8-4.2 12-9.6 12s-8.8-4-9.6-12z" fill="${c}"/><path d="M24 26v14M17 41h14" stroke="#5a0f2e" stroke-width="2.5" stroke-linecap="round"/>`},
+ flute:c=>`<path d="M19 5h10l-1 20c0 3-2 4-4 4s-4-1-4-4z" ${G}/><path d="M19.4 11h9.2l-.6 14c0 2-2 3-4 3s-4-1-4-3z" fill="${c}"/><circle cx="23" cy="18" r="1" fill="#fff"/><circle cx="25.5" cy="23" r="1" fill="#fff"/><path d="M24 29v11M18 41h12" stroke="#5a0f2e" stroke-width="2.5" stroke-linecap="round"/>`,
+ shot:c=>`<path d="M15 18h18l-2.5 22h-13z" ${G}/><path d="M16 25h16l-1.6 14.5h-12.8z" fill="${c}"/>`,
+ tumbler:c=>`<path d="M11 13h26l-2.5 28h-21z" ${G}/><path d="M12.2 24h23.6l-1.6 16.5H13.8z" fill="${c}"/><rect x="16" y="19" width="8" height="8" rx="1.5" fill="#ffffffd9" stroke="#5a0f2e" stroke-width="1.5" transform="rotate(-12 20 23)"/><rect x="24" y="21" width="8" height="8" rx="1.5" fill="#ffffffd9" stroke="#5a0f2e" stroke-width="1.5" transform="rotate(10 28 25)"/>`,
+ long:c=>`<path d="M30 3l-4 14" stroke="#5a0f2e" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="10" width="18" height="32" rx="2" ${G}/><rect x="16" y="17" width="16" height="24" rx="1" fill="${c}"/><circle cx="21" cy="24" r="1.2" fill="#fff"/><circle cx="26" cy="31" r="1.2" fill="#fff"/><path d="M15 16a5 5 0 0 1 6-6" fill="none" stroke="#6bbf59" stroke-width="3"/>`,
+ cocktail:c=>`<path d="M8 9h32L24 26z" ${G}/><path d="M12 13h24L24 24z" fill="${c}"/><path d="M24 26v14M17 41h14" stroke="#5a0f2e" stroke-width="2.5" stroke-linecap="round"/><circle cx="33" cy="9" r="4" fill="#e63950" stroke="#5a0f2e" stroke-width="1.5"/>`,
+ tasse:c=>`<path d="M34 20h3c3 0 4 2 4 4.5S40 29 37 29h-3" fill="none" stroke="#5a0f2e" stroke-width="3"/><path d="M11 17h24v15c0 6-4 9-9 9h-6c-5 0-9-3-9-9z" ${G}/><path d="M11.8 21h22.4v11c0 5-3.5 8-8 8h-6.4c-4.5 0-8-3-8-8z" fill="${c}"/><path d="M18 13c-2-3 2-4 0-8M24 13c-2-3 2-4 0-8M30 13c-2-3 2-4 0-8" fill="none" stroke="#5a0f2e" stroke-width="2" stroke-linecap="round" opacity=".6"/>`,
+ own:c=>`<rect x="13" y="9" width="22" height="32" rx="4" ${G}/><path d="M24 17v16M16 25h16" stroke="#5a0f2e" stroke-width="3" stroke-linecap="round"/>`
+};
+const svg=(ic,c,l)=>`<svg viewBox="0 0 48 48" aria-hidden="true">${(IC[ic]||IC.own)(c,l)}</svg>`;
+const I_SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c3 .2 5 2.6 5 5.8"/></svg>';
+const I_LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+
+/* ================= Getränke ================= */
+const CAT=[['bier','Bier'],['wein','Wein'],['sonst','Sonstiges'],['own','Eigenes']];
+const DR=[
+ {c:'bier',n:'Stange',ml:300,a:4.8,ic:'stange',col:BEER},
+ {c:'bier',n:'Grosses',ml:500,a:4.8,ic:'humpen',col:BEER},
+ {c:'bier',n:'Flasche',ml:330,a:4.8,ic:'flasche',col:'#3f8f3a'},
+ {c:'bier',n:'Dose',ml:500,a:4.8,ic:'dose',col:'#c62f4f'},
+ {c:'bier',n:'Mass',ml:1000,a:4.8,ic:'mass',col:BEER},
+ {c:'bier',n:'Panaché',ml:500,a:2.5,ic:'stange',col:'#f6d56b'},
+ {c:'wein',n:'Kleines Glas',ml:100,a:12.5,ic:'wein',col:WINE,l:.35},
+ {c:'wein',n:'Mittleres Glas',ml:175,a:12.5,ic:'wein',col:WINE,l:.6},
+ {c:'wein',n:'Grosses Glas',ml:250,a:12.5,ic:'wein',col:WINE,l:.85},
+ {c:'wein',n:'Weisswein',ml:100,a:12,ic:'wein',col:WHITE,l:.4},
+ {c:'wein',n:'Prosecco',ml:100,a:11,ic:'flute',col:'#f3e08a'},
+ {c:'wein',n:'Flasche Wein',ml:750,a:12.5,ic:'flasche',col:WINE},
+ {c:'sonst',n:'Shot',ml:20,a:40,ic:'shot',col:CLEAR},
+ {c:'sonst',n:'Doppelter',ml:40,a:40,ic:'shot',col:CLEAR},
+ {c:'sonst',n:'Whisky, Rum',ml:40,a:40,ic:'tumbler',col:'#d98a2b'},
+ {c:'sonst',n:'Longdrink',ml:250,a:6.4,ic:'long',col:'#dff1f6'},
+ {c:'sonst',n:'Cocktail',ml:200,a:13,ic:'cocktail',col:PINK},
+ {c:'sonst',n:'Spritz',ml:200,a:8,ic:'wein',col:ORANGE,l:.7},
+ {c:'sonst',n:'Glühwein',ml:200,a:10,ic:'tasse',col:WINE}
+];
+const byName=n=>DR.find(d=>d.n===n);
+const look=d=>d.mix?{ic:'long',col:'#6b3a1f'}:byName(d.n)||{ic:'own',col:'#b9a6ae'};
+const FOOD={empty:{def:10,ta:30},snack:{def:15,ta:60},meal:{def:20,ta:90},big:{def:25,ta:120}};
+const LV=[
+  [0,0.01,'Nüchtern','Kein Alkohol im Blut.'],
+  [0.01,0.3,'Kaum spürbar','Meist noch keine merklichen Wirkungen, aber schon messbar.'],
+  [0.3,0.5,'Erste Wirkungen','Leicht enthemmt, Aufmerksamkeit und Konzentration lassen nach.'],
+  [0.5,0.8,'Angetrunken','Längere Reaktionszeit, Entfernungen werden falsch eingeschätzt.'],
+  [0.8,1,'Deutlich beeinträchtigt','Gleichgewicht, Sehen und Urteil leiden, man überschätzt sich.'],
+  [1,2,'Rauschstadium','Sprechen und Gehen gestört, Stimmung kippt, Übelkeit möglich.'],
+  [2,3,'Betäubung','Starke Verwirrung, Erinnerungslücken, Gefahr durch Erbrechen.'],
+  [3,99,'Lebensgefahr','Bewusstlosigkeit und Atemstillstand möglich – sofort 144 anrufen.']
+];
+const LIMS=[0,0.1,0.5,0.8];
+const DEF_P={sex:'m',age:25,h:175,w:70};
+const DEF_S={model:'watson',rman:0.7,food:'snack',def:15,ta:60,beta:0.15,limit:0.5};
+const MIN=60000,HOUR=3600000,DAY=86400000,KM=0.05;
+
+/* ================= Helfer ================= */
+const $=id=>document.getElementById(id);
+const f2=v=>v.toFixed(2).replace('.',',');
+const f1=v=>v.toFixed(1).replace('.',',');
+const pct=a=>String(+(+a).toFixed(1)).replace('.',',');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hmOf=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const dayKey=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
+const when=ms=>{const t=Date.now();if(dayKey(ms)===dayKey(t))return hmOf(ms);if(dayKey(ms)===dayKey(t+DAY))return'morgen '+hmOf(ms);if(dayKey(ms)===dayKey(t-DAY))return'gestern '+hmOf(ms);const d=new Date(ms);return WD[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'. '+hmOf(ms)};
+const dateTx=ms=>{const d=new Date(ms);return WD[d.getDay()]+', '+d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()};
+const dur=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;return h?(h+' h'+(r?' '+r+' min':'')):r+' min'};
+const vol=ml=>(ml>=100?String(+(ml/100).toFixed(2))+' dl':String(+(ml/10).toFixed(1))+' cl').replace('.',',');
+const gr=d=>Math.max(0,+d.ml)*Math.max(0,+d.a)/100*0.789;
+const initial=n=>esc((n||'?').trim().charAt(0).toUpperCase());
+const debounce=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
+
+const API=async(method,url,body)=>{
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json','X-PR':'1'},credentials:'same-origin',body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(j.error||'Etwas hat nicht geklappt.'),{status:r.status});
+  return j};
+
+/* ================= Zustand ================= */
+const LKEY='promillerechner-online';
+let ME=null;                 // angemeldetes Profil oder null
+let D=[];                    // eigene Getränke {id,n,cat,ml,a,d,t,mix,shared}
+let P={...DEF_P},T={...DEF_S};
+const V={view:'rechner',cat:'bier',qmode:'now',qtime:hmOf(Date.now()),open:null,scope:'me',period:7};
+let local={};
+try{local=JSON.parse(localStorage.getItem(LKEY)||'{}')||{}}catch(e){}
+const saveLocal=()=>{try{local.view={cat:V.cat};if(!ME){local.profile=P;local.settings=T;local.drinks=D}localStorage.setItem(LKEY,JSON.stringify(local))}catch(e){}};
+if(local.view?.cat&&CAT.some(c=>c[0]===local.view.cat))V.cat=local.view.cat;
+
+const pushServer=debounce(()=>{if(ME)API('PUT','/api/me',{profile:P,settings:T}).catch(e=>toast(e.message))},600);
+const savePS=()=>{saveLocal();pushServer()};
+
+/* ================= Rechnen ================= */
+function factor(p,s){
+  const W=Math.max(30,+p.w||70),H=Math.max(100,+p.h||175),A=+p.age||30,m=p.sex==='m';
+  if(s.model==='watson'){const tbw=m?2.447-0.09516*A+0.1074*H+0.3362*W:-2.097+0.1069*H+0.2466*W;return{k:0.8/(1.055*tbw),info:`Körperwasser ca. ${f1(tbw)} l (entspricht r = ${f2(1.055*tbw/(0.8*W))})`}}
+  let r=s.model==='seidl'?(m?0.31608-0.004821*W+0.004632*H:0.31223-0.006446*W+0.004466*H):s.model==='widmark'?(m?0.68:0.55):+s.rman;
+  r=Math.max(0.3,r);return{k:1/(r*W),info:`Verteilungsfaktor r = ${f2(r)}`}}
+
+// Minuten-genaue Simulation. drinks: {t(ms),ml,a,d}; q: Abfragezeit (ms)
+function sim(drinks,k,beta,ta,def,limit,q){
+  const ds=drinks.map(d=>({m:Math.floor(d.t/MIN),g:gr(d),d:Math.max(0,+d.d||0)})).filter(d=>d.g>0);
+  if(!ds.length)return null;
+  const t0=Math.min(...ds.map(d=>d.m)),last=Math.max(...ds.map(d=>d.m));
+  const size=last-t0+800+72*60,inc=new Float64Array(size+2);
+  let E=0;ta=Math.max(1,+ta);
+  ds.forEach(d=>{const s=d.m-t0,L=Math.max(1,d.d+ta),rate=d.g*(1-def/100)*k/L;inc[s]+=rate;inc[s+L]-=rate;E=Math.max(E,s+L)});
+  const c=new Float64Array(size+1),b=beta/60;let v=0,rate=0,end=0,pk=0,pki=0;
+  // Abbau: ab ca. 0,5 ‰ gleich der Abbaurate, bei kleinen Werten langsamer (Sättigungskinetik, Km 0,05 ‰)
+  for(let t=0;t<=size;t++){rate+=inc[t];v+=rate;if(v>0)v=Math.max(0,v-b*v*(1+KM)/(KM+v));if(t>E&&v<0.01)v=0;c[t]=v;if(v>pk){pk=v;pki=t}if(v>0)end=t+1;if(t>E&&v<=0)break}
+  let la=-1;for(let t=end;t>=0;t--)if(c[t]>limit+1e-9){la=t;break}
+  const qo=Math.floor(q/MIN)-t0;
+  return{c,t0,end,pk,pki,lim:la+1,qo,cur:qo>=0&&qo<=end?c[qo]:0,ds:ds.map(d=>d.m-t0)}}
+const recent=(list,q)=>list.filter(d=>d.t>=q-40*HOUR&&d.t<=q+HOUR);
+const sessions=list=>{const s=[];[...list].sort((a,b)=>a.t-b.t).forEach(d=>{const cur=s[s.length-1];if(cur&&d.t-cur[cur.length-1].t<8*HOUR)cur.push(d);else s.push([d])});return s};
+
+/* ================= Anzeige Rechner ================= */
+const queryTime=()=>{
+  if(V.qmode!=='at')return Date.now();
+  const m=/^(\d{1,2}):(\d{2})/.exec(V.qtime||'');if(!m)return Date.now();
+  const d=new Date();d.setHours(+m[1],+m[2],0,0);let t=d.getTime();
+  if(t<Date.now()-6*HOUR)t+=DAY;return t};
+let R=null;
+function calc(){
+  const F=factor(P,T);$('rinfo').textContent=F.info;
+  const q=queryTime();
+  $('qlabel').textContent=V.qmode==='at'?'um '+when(q)+' Uhr':'jetzt ('+hmOf(q)+' Uhr)';
+  const rec=recent(D,q),day=D.filter(d=>d.t>=Date.now()-DAY);
+  const total=day.reduce((s,d)=>s+gr(d),0);
+  $('gram').textContent=f1(total)+' g';$('gramt').textContent=`Reiner Alkohol in 24 h · ${f1(total/10)} Standardgläser`;
+  day.forEach(d=>{const el=document.querySelector(`[data-g="${d.id}"]`);if(el)el.textContent=info(d,F.k)});
+  R=sim(rec,F.k,T.beta,T.ta,T.def,T.limit,q);
+  show(R?R.cur:0,R);draw()}
+const info=(d,k)=>`${vol(+d.ml)} · `+(d.mix?`Mischung ${d.mix.sh}/${100-d.mix.sh}, ${pct(d.mix.a)} %`:`${pct(d.a)} %`)+` · ${f1(gr(d))} g · ca. ${f2(gr(d)*(1-T.def/100)*k)} ‰`;
+const clock=o=>when((R.t0+o)*MIN);
+function show(v,r){
+  $('cur').textContent=f2(v);
+  $('curbr').innerHTML=f2(v/2)+' mg/l Atemalkohol<span class="hm"> (CH-Umrechnung 1:2000)</span>';
+  const L=LV.find(l=>v>=l[0]&&v<l[1])||LV[0],over=v>=T.limit&&v>0;
+  $('lvl').textContent=L[2];$('lvl').className='lvl'+(over?' hi':'');
+  let tx=L[3]+(over?` Über dem Grenzwert von ${f1(T.limit)} ‰.`:'');
+  if(+P.age<18&&D.some(d=>(d.mix?d.mix.a:+d.a)>=15&&d.t>=Date.now()-DAY))tx+=' Hinweis: Spirituosen sind in der Schweiz erst ab 18 erlaubt.';
+  $('lvltx').textContent=tx;
+  $('minv').textContent=f2(v)+' ‰';
+  $('mint').textContent=L[2]+(r&&r.qo<r.end?' · 0,0 ‰ um '+clock(r.end):'');
+  if(!r){['peak','lim','sober'].forEach(k=>$(k).textContent='–');$('peakt').textContent='Spitzenwert';$('limt').textContent='Unter Grenzwert';$('sobert').textContent='Wieder bei 0,0 ‰'}
+  else{
+    $('peak').textContent=f2(r.pk)+' ‰';$('peakt').textContent='Spitzenwert um '+clock(r.pki);
+    const lt=T.limit>0?r.lim:r.end;
+    if(lt<=0){$('lim').textContent='nie darüber';$('limt').textContent=`Grenzwert ${f1(T.limit)} ‰`}
+    else{$('lim').textContent=clock(lt);$('limt').textContent=`Unter ${f1(T.limit)} ‰`+(r.qo<lt?' · in '+dur(lt-Math.max(0,r.qo)):' · bereits erreicht')}
+    $('sober').textContent=clock(r.end);$('sobert').textContent='Wieder bei 0,0 ‰'+(r.qo<r.end?' · in '+dur(r.end-Math.max(0,r.qo)):' · bereits erreicht')}
+  $('scale').innerHTML=LV.slice(1).map(l=>`<div class="sc${v>=l[0]&&v<l[1]?' cur':''}"><b>${l[1]>9?'ab '+f1(l[0]):f1(l[0])+'–'+f1(l[1])} ‰</b><div><span class="t">${l[2]}</span><div class="d">${l[3]}</div></div></div>`).join('')}
+
+const ch=$('chart');
+function draw(){
+  const W=ch.clientWidth||600,H=Math.max(170,ch.clientHeight||240),pl=40,pr=14,pt=14,pb=30;
+  ch.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(!R){ch.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#f1cfdc" text-anchor="middle" font-size="15">Tippe Getränke an, um den Verlauf zu sehen</text>`;return}
+  const T0=Math.max(R.end,R.qo,60)+30,ymax=Math.max(0.6,R.pk*1.15,T.limit*1.25);
+  const x=t=>pl+(t/T0)*(W-pl-pr),y=v=>pt+(1-v/ymax)*(H-pt-pb);
+  let s='';
+  const st=ymax>2.4?1:ymax>1.2?0.5:ymax>0.6?0.2:0.1;
+  for(let v=0;v<=ymax+1e-9;v+=st)s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#ffffff22"/><text x="${pl-6}" y="${y(v)+4}" fill="#f1cfdc" font-size="12" text-anchor="end">${st<1?f1(v):v.toFixed(0)}</text>`;
+  const hs=T0>1200?240:T0>600?120:60,d0=new Date(R.t0*MIN),tod=d0.getHours()*60+d0.getMinutes(),first=Math.ceil(tod/hs)*hs-tod;
+  for(let t=first;t<=T0;t+=hs)if(x(t)>pl+16&&x(t)<W-pr-16)s+=`<text x="${x(t)}" y="${H-8}" fill="#f1cfdc" font-size="12" text-anchor="middle">${hmOf((R.t0+t)*MIN)}</text>`;
+  const step=Math.max(1,Math.floor(T0/400));let p=`M${x(0)},${y(0)}`;
+  for(let t=0;t<=Math.min(R.end,R.c.length-1);t+=step)p+=`L${x(t).toFixed(1)},${y(R.c[t]).toFixed(1)}`;
+  p+=`L${x(R.end)},${y(0)}`;
+  s+=`<path d="${p}Z" fill="#ffffff22"/><path d="${p}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if(T.limit>0)s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(T.limit)}" y2="${y(T.limit)}" stroke="#f2e94e" stroke-width="2" stroke-dasharray="6 5"/>`;
+  R.ds.forEach(o=>s+=`<circle cx="${x(o)}" cy="${y(0)}" r="4.5" fill="#fff" stroke="#47091f" stroke-width="2"/>`);
+  if(R.qo>=0&&R.qo<=T0){const qv=R.cur,qx=x(R.qo);
+    s+=`<line x1="${qx}" x2="${qx}" y1="${pt}" y2="${y(0)}" stroke="#ffffff88" stroke-width="1.5"/><circle cx="${qx}" cy="${y(qv)}" r="7" fill="#f2e94e" stroke="#fff" stroke-width="2.5"/>`;
+    const lx=Math.min(Math.max(qx,pl+40),W-pr-40);s+=`<text x="${lx}" y="${Math.max(pt+12,y(qv)-14)}" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">${f2(qv)} ‰</text>`}
+  ch.innerHTML=s}
+const ro=new ResizeObserver(draw);ro.observe(ch);
+const io=new IntersectionObserver(es=>$('mini').classList.toggle('on',!es[0].isIntersecting&&V.view==='rechner'));io.observe($('cur').parentElement);
+
+/* ================= Eingaben ================= */
+const segs=(id,get,set)=>{const el=$(id);
+  const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===get()));
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);paint()});
+  return paint};
+const pSex=segs('sex',()=>P.sex,v=>{P.sex=v;savePS();calc()});
+const pQ=segs('qmode',()=>V.qmode,v=>{V.qmode=v;sync();calc()});
+const PF=['age','h','w'],SF=['food','model','rman','beta','def','ta'];
+function fill(){
+  PF.forEach(k=>$(k).value=P[k]);SF.forEach(k=>$(k).value=T[k]);$('qtime').value=V.qtime;pSex();pQ();
+  $('limits').innerHTML=LIMS.map(v=>`<button type="button" class="chip${T.limit===v?' on':''}" data-v="${v}">${f1(v)} ‰</button>`).join('');
+  sync()}
+function sync(){
+  $('qwrap').hidden=V.qmode!=='at';
+  $('rmanwrap').hidden=T.model!=='manual';
+  $('rmano').textContent=f2(+T.rman);$('betao').textContent=f2(+T.beta)+' ‰';$('defo').textContent=T.def+' %';$('tao').textContent=T.ta+' min';
+  $('limlg').textContent=f1(T.limit);
+  $('addnote').textContent='Antippen fügt ein Getränk mit der Uhrzeit '+(V.qmode==='at'?V.qtime+' Uhr':'jetzt')+' hinzu.'+(ME?(ME.share?' Es wird mit der Gruppe geteilt.':' Es bleibt privat.'):'');
+  $('qnote').textContent=V.qmode==='at'?'Zeigt den Wert zur gewählten Uhrzeit, z. B. morgen früh.':'Der Wert oben läuft mit der Uhr mit.'}
+PF.forEach(k=>$(k).addEventListener('input',e=>{if(e.target.value==='')return;P[k]=+e.target.value;savePS();calc()}));
+SF.forEach(k=>$(k).addEventListener('input',e=>{const v=e.target.value;
+  if(k==='food'||k==='model')T[k]=v;else{if(v==='')return;T[k]=+v}
+  if(k==='food'){Object.assign(T,FOOD[v]);$('def').value=T.def;$('ta').value=T.ta}
+  savePS();sync();calc()}));
+$('qtime').addEventListener('input',e=>{V.qtime=e.target.value;sync();calc()});
+$('limits').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;T.limit=+b.dataset.v;savePS();fill();calc()});
+$('resetset').addEventListener('click',()=>{Object.assign(T,DEF_S);savePS();fill();calc()});
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openDlg($(b.dataset.open))));
+const openDlg=d=>{try{d.showModal()}catch(e){d.setAttribute('open','')}};
+document.querySelectorAll('dialog.side').forEach(d=>{
+  d.querySelector('.cls').addEventListener('click',()=>d.close());
+  d.addEventListener('click',e=>{if(e.target===d)d.close()})});
+
+/* ================= Getränke-Auswahl ================= */
+function renderTabs(){
+  $('tabs').innerHTML=CAT.map(([k,t])=>`<button type="button" role="tab" class="tab" data-c="${k}" aria-selected="${V.cat===k}">${t}</button>`).join('');
+  $('own').hidden=V.cat!=='own';
+  const day=D.filter(d=>d.t>=Date.now()-DAY),cnt={};day.forEach(d=>cnt[d.n]=(cnt[d.n]||0)+1);
+  $('shelf').innerHTML=V.cat==='own'?'':DR.map((d,i)=>d.c!==V.cat?'':`<button type="button" class="dk" data-i="${i}" aria-label="${esc(d.n)} hinzufügen, ${vol(d.ml)}, ${pct(d.a)} Prozent">
+    <span class="ic">${svg(d.ic,d.col,d.l)}</span>${cnt[d.n]?`<span class="ct">${cnt[d.n]}</span>`:''}<b>${esc(d.n)}</b><small>${vol(d.ml)} (${pct(d.a)} %)</small></button>`).join('')}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;V.cat=b.dataset.c;saveLocal();renderTabs()});
+const addTime=()=>V.qmode==='at'?Math.min(queryTime(),Date.now()+HOUR):Date.now();
+async function addDrink(x){
+  const d={...x,t:x.t??addTime()};
+  if(ME){
+    d.shared=!!ME.share;const tmp='tmp'+Math.random();D.push({...d,id:tmp});renderAll();calc();
+    try{const r=await API('POST','/api/drinks',d);D=D.map(o=>o.id===tmp?r.drink:o)}catch(e){D=D.filter(o=>o.id!==tmp);toast(e.message)}
+  }else{d.id='l'+Date.now()+Math.random().toString(36).slice(2,6);D.push(d);saveLocal()}
+  renderAll();calc()}
+const mk=x=>({n:x.n,cat:x.c,ml:x.ml,a:x.a,d:x.ml<=50?1:x.ml>=700?120:25});
+$('shelf').addEventListener('click',e=>{const b=e.target.closest('.dk');if(b)addDrink(mk(DR[+b.dataset.i]))});
+const ownCalc=()=>{const sh=+$('osh').value;$('osho').textContent=`${sh} % Alkohol · ${100-sh} % Softdrink`};
+$('osh').addEventListener('input',ownCalc);
+$('oadd').addEventListener('click',()=>{const ml=+$('oml').value,a=+$('oa').value,sh=+$('osh').value;if(!(ml>0&&a>0))return toast('Bitte Menge und Vol. % eingeben.');
+  addDrink({n:($('on').value.trim()||'Mischgetränk').slice(0,30),cat:'own',ml,a:+(a*sh/100).toFixed(2),d:25,mix:{sh,a}})});
+ownCalc();
+
+/* ================= Liste ================= */
+function renderList(){
+  const day=D.filter(d=>d.t>=Date.now()-DAY).sort((a,b)=>a.t-b.t),k=factor(P,T).k;
+  $('cnt').textContent=day.length?day.length+(day.length===1?' Getränk':' Getränke'):'';
+  $('list').innerHTML=day.length?day.map(d=>{const L=look(d),o=V.open===d.id;return`<div class="it" data-id="${esc(d.id)}">
+    <span class="mi">${svg(L.ic,L.col,L.l)}</span>
+    <div><b>${esc(d.n)}</b><small data-g="${esc(d.id)}">${info(d,k)}</small></div>
+    <label class="tl">Beginn<input type="time" data-k="t" value="${hmOf(d.t)}"></label>
+    ${ME?`<button type="button" class="ib sh" aria-pressed="${!!d.shared}" title="${d.shared?'Geteilt – tippen für privat':'Privat – tippen zum Teilen'}" aria-label="${d.shared?'Geteilt':'Privat'}">${d.shared?I_SHARE:I_LOCK}</button>`:'<span></span>'}
+    <button type="button" class="ib e" aria-expanded="${o}" aria-label="${esc(d.n)} bearbeiten">✎</button>
+    <button type="button" class="ib x" aria-label="${esc(d.n)} löschen">×</button>
+    ${o?`<div class="ed"><div><label>${d.mix?'Ganzes Glas ml':'Menge ml'}</label><input data-k="ml" type="number" min="0" step="10" inputmode="decimal" value="${+d.ml}"></div>
+    ${d.mix?`<div><label>Anteil Alkohol %</label><input data-k="msh" type="number" min="1" max="100" step="5" inputmode="numeric" value="${+d.mix.sh}"></div>
+    <div><label>Vol. % Alkohol</label><input data-k="ma" type="number" min="0" max="96" step="0.1" inputmode="decimal" value="${+d.mix.a}"></div>`
+    :`<div><label>Vol. %</label><input data-k="a" type="number" min="0" max="96" step="0.1" inputmode="decimal" value="${+d.a}"></div>`}
+    <div><label>Trinkdauer min</label><input data-k="d" type="number" min="0" max="600" step="5" inputmode="numeric" value="${+d.d}"></div></div>`:''}
+  </div>`}).join(''):'<p class="empty">Noch nichts eingetragen. Tippe oben auf ein Getränk.</p>';
+  $('sharenote').textContent=ME?(ME.share?'Teilen ist an: Neue Getränke sehen die anderen in „Gruppe“.':'Teilen ist aus: Deine Getränke bleiben privat.'):''}
+const renderAll=()=>{renderTabs();renderList();sync()};
+const findD=id=>D.find(d=>d.id===id);
+const pushDrink=debounce(d=>{if(ME&&!String(d.id).startsWith('tmp'))API('PUT','/api/drinks/'+encodeURIComponent(d.id),d).catch(e=>toast(e.message));else saveLocal()},500);
+$('list').addEventListener('input',e=>{
+  const r=e.target.closest('.it'),k=e.target.dataset.k;if(!r||!k)return;
+  const d=findD(r.dataset.id),v=e.target.value;if(!d||v==='')return;
+  if(k==='t'){const m=/^(\d{1,2}):(\d{2})/.exec(v);if(!m)return;const dt=new Date(d.t);dt.setHours(+m[1],+m[2],0,0);let t=dt.getTime();if(t>Date.now()+HOUR)t-=DAY;if(t<Date.now()-DAY-HOUR)t+=DAY;d.t=t}
+  else if(k==='msh'||k==='ma'){d.mix[k==='msh'?'sh':'a']=+v;d.a=+(d.mix.a*d.mix.sh/100).toFixed(2)}
+  else d[k]=+v;
+  pushDrink(d);calc()});
+let undo=null,tt;
+const toast=(t,u)=>{$('toasttx').textContent=t;$('undo').hidden=!u;undo=u||null;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>{$('toast').style.display='none';undo=null},6000)};
+$('list').addEventListener('click',async e=>{
+  const r=e.target.closest('.it');if(!r)return;const d=findD(r.dataset.id);if(!d)return;
+  if(e.target.closest('.e')){V.open=V.open===d.id?null:d.id;renderList();calc();return}
+  if(e.target.closest('.sh')){d.shared=!d.shared;renderList();if(ME)API('PUT','/api/drinks/'+encodeURIComponent(d.id),{shared:d.shared}).catch(er=>toast(er.message));toast(d.shared?'Wird jetzt geteilt':'Ist jetzt privat');return}
+  if(e.target.closest('.x')){
+    D=D.filter(o=>o!==d);V.open=null;renderAll();calc();
+    if(ME)API('DELETE','/api/drinks/'+encodeURIComponent(d.id)).catch(er=>toast(er.message));else saveLocal();
+    toast('Getränk gelöscht',()=>{const{id,...rest}=d;addDrink(rest)})}});
+$('undo').addEventListener('click',()=>{const u=undo;$('toast').style.display='none';undo=null;if(u)u()});
+
+/* ================= Anmeldung ================= */
+let lmode='new';
+const pL=segs('lmode',()=>lmode,v=>{lmode=v;$('lpw').autocomplete=v==='new'?'new-password':'current-password';$('lerr').textContent=''});
+$('lform').addEventListener('submit',async e=>{e.preventDefault();
+  const name=$('lname').value.trim(),password=$('lpw').value;$('lerr').textContent='';
+  if(!name||!password){$('lerr').textContent='Bitte Name und Passwort eingeben.';return}
+  $('lsubmit').disabled=true;
+  try{
+    if(lmode==='new')await API('POST','/api/register',{name,password,profile:P,settings:T,drinks:D.filter(d=>d.t>=Date.now()-2*DAY)});
+    else await API('POST','/api/login',{name,password});
+    local.drinks=[];local.skip=false;saveLocal();$('login').close();$('lpw').value='';await loadMe();toast('Willkommen, '+ME.name+'!')
+  }catch(er){$('lerr').textContent=er.message}
+  $('lsubmit').disabled=false});
+$('llocal').addEventListener('click',()=>{local.skip=true;saveLocal();$('login').close()});
+$('loginbtn').addEventListener('click',()=>openDlg($('login')));
+$('tologin').addEventListener('click',()=>{$('set').close();openDlg($('login'))});
+$('logout').addEventListener('click',async()=>{await API('POST','/api/logout').catch(()=>{});location.reload()});
+$('pwsave').addEventListener('click',async()=>{$('pwerr').textContent='';
+  try{await API('POST','/api/me/password',{old:$('pwold').value,password:$('pwnew').value});$('pwold').value=$('pwnew').value='';toast('Passwort geändert')}catch(e){$('pwerr').textContent=e.message}});
+$('delall').addEventListener('click',async()=>{if(!confirm('Wirklich alle deine Getränke löschen? Das kann nicht rückgängig gemacht werden.'))return;
+  await API('DELETE','/api/me/drinks').catch(e=>toast(e.message));D=[];renderAll();calc();toast('Alle Getränke gelöscht')});
+$('delacc').addEventListener('click',async()=>{if(!confirm('Profil und alle Getränke endgültig löschen?'))return;
+  try{await API('DELETE','/api/me');local={};saveLocal();location.reload()}catch(e){toast(e.message)}});
+
+$('sharebtn').addEventListener('click',async()=>{if(!ME)return;ME.share=!ME.share;paintShare();sync();renderList();
+  try{await API('PUT','/api/me',{share:ME.share})}catch(e){toast(e.message)}
+  toast(ME.share?'Teilen ist an – neue Getränke sehen die anderen':'Teilen ist aus – neue Getränke bleiben privat')});
+function paintShare(){$('sharebtn').hidden=!ME;$('loginbtn').hidden=!!ME;if(!ME)return;
+  $('sharebtn').setAttribute('aria-pressed',!!ME.share);$('sharetx').textContent=ME.share?'an':'aus'}
+
+async function loadMe(){
+  try{
+    const r=await API('GET','/api/me');
+    ME=r.user;D=r.drinks;P={...DEF_P,...ME.profile};T={...DEF_S,...ME.settings};
+    showNotice(r.notice);
+  }catch(e){
+    ME=null;P={...DEF_P,...(local.profile||{})};T={...DEF_S,...(local.settings||{})};D=Array.isArray(local.drinks)?local.drinks.filter(d=>d&&d.t):[];
+    if(e.status!==401)toast('Server nicht erreichbar – du arbeitest gerade ohne Profil.');
+    API('GET','/api/config').then(c=>showNotice(c.notice)).catch(()=>{});
+  }
+  $('accname').textContent=ME?'Profil: '+ME.name:'Profil';
+  $('acc-in').hidden=!ME;$('acc-out').hidden=!!ME;
+  document.querySelector('[data-v="verwaltung"]').hidden=!(ME&&ME.admin);
+  paintShare();fill();renderAll();calc();route();
+  if(!ME&&!local.skip)openDlg($('login'))}
+const showNotice=n=>{$('notice').hidden=!n;$('notice').textContent=n||''};
+
+/* ================= Navigation ================= */
+const VIEWS=['rechner','gruppe','statistik','verwaltung'];
+function route(){
+  let v=location.hash.slice(1);if(!VIEWS.includes(v))v='rechner';
+  if(v==='verwaltung'&&!(ME&&ME.admin))v='rechner';
+  V.view=v;
+  VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
+  document.querySelectorAll('#nav button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v===v)||b.dataset.v===v&&b.setAttribute('aria-current','page'));
+  if(v==='gruppe')loadGroup();
+  if(v==='statistik')renderStats();
+  if(v==='verwaltung')loadAdmin()}
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{
+  if(location.hash.slice(1)===b.dataset.v)route();else location.hash=b.dataset.v==='rechner'?'':b.dataset.v;
+  if(b.dataset.v!=='rechner')window.scrollTo({top:document.querySelector('main').offsetTop-(innerWidth>620?0:0),behavior:'instant'})}));
+addEventListener('hashchange',route);
+
+/* ================= Gruppe ================= */
+let GROUP=null;
+const needLogin=el=>{el.innerHTML=`<div class="card"><h3>Melde dich an</h3><p>Die Gruppe und die gemeinsame Statistik gibt es nur mit Profil.</p><button type="button" class="btn ac" data-login>Anmelden oder Profil erstellen</button></div>`;
+  el.querySelector('[data-login]').addEventListener('click',()=>openDlg($('login')))};
+async function loadGroup(){
+  if(!ME){needLogin($('gmsg'));$('grank').innerHTML=$('gfeed').innerHTML='';return}
+  $('gmsg').innerHTML='';
+  try{GROUP=await API('GET','/api/group?days=2');renderGroup()}catch(e){$('gmsg').innerHTML=`<p class="err">${esc(e.message)}</p>`}}
+function personNow(p,q){const r=sim(recent(p.drinks,q),p.k,p.beta,p.ta,p.def,p.limit,q);return{cur:r?r.cur:0,end:r?(r.t0+r.end)*MIN:0}}
+function renderGroup(){
+  const q=Date.now(),ppl=GROUP.people.map(p=>({...p,...personNow(p,q),day:p.drinks.filter(d=>d.t>=q-DAY)}));
+  ppl.sort((a,b)=>b.cur-a.cur||b.day.length-a.day.length);
+  const mx=Math.max(1,...ppl.map(p=>p.cur));
+  $('gupd').textContent='Stand '+hmOf(q)+' Uhr · aktualisiert sich selbst';
+  if(!ME.share&&!ppl.some(p=>p.me))$('gmsg').innerHTML='<p class="note" style="margin-bottom:14px">Du teilst gerade nicht. Schalte oben „Teilen“ ein, damit die anderen deine neuen Getränke sehen.</p>';
+  $('grank').innerHTML=ppl.length?ppl.map(p=>{const last=p.day[p.day.length-1];return`<div class="pr${p.me?' me':''}">
+    <span class="av">${initial(p.name)}</span>
+    <div><b>${esc(p.name)}${p.me?' (du)':''}</b><small>${p.day.length?`${p.day.length} ${p.day.length===1?'Getränk':'Getränke'} in 24 h · zuletzt ${esc(last.n)} um ${hmOf(last.t)}`:(p.share?'Noch nichts getrunken':'Teilt gerade nicht')}</small>
+    <div class="bar"><i class="${p.cur>=p.limit&&p.cur>0?'hi':''}" style="width:${(p.cur/mx*100).toFixed(1)}%"></i></div></div>
+    <div class="val">${f2(p.cur)}<small>‰${p.cur>0?' · 0,0 um '+hmOf(p.end):''}</small></div></div>`}).join(''):'<p class="empty">Noch niemand teilt etwas.</p>';
+  const feed=GROUP.people.flatMap(p=>p.drinks.filter(d=>d.t>=q-DAY).map(d=>({...d,who:p.name}))).sort((a,b)=>b.t-a.t).slice(0,40);
+  $('gfeed').innerHTML=feed.length?feed.map(d=>{const L=look(d);return`<div class="fe"><time>${hmOf(d.t)}</time><span class="mi">${svg(L.ic,L.col,L.l)}</span><div><b>${esc(d.who)}</b> · ${esc(d.n)} <span class="note">${vol(d.ml)}</span></div></div>`}).join(''):'<p class="empty">In den letzten 24 Stunden wurde nichts geteilt.</p>'}
+
+/* ================= Statistik ================= */
+const PERIODS=[[1,'24 Std.'],[7,'7 Tage'],[30,'30 Tage'],[365,'1 Jahr'],['all','Alle']];
+$('speriod').innerHTML=PERIODS.map(([v,t])=>`<button type="button" class="chip" data-v="${v}">${t}</button>`).join('');
+$('speriod').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;V.period=b.dataset.v==='all'?'all':+b.dataset.v;renderStats()});
+const pS=segs('sscope',()=>V.scope,v=>{V.scope=v;renderStats()});
+const hbars=(rows,unit='')=>{const mx=Math.max(1,...rows.map(r=>r[1]));return rows.map(r=>`<div class="hb2"><span>${esc(r[0])}</span><div class="bar"><i style="width:${(r[1]/mx*100).toFixed(1)}%"></i></div><span>${unit===' ‰'?f2(r[1]):r[1]%1?f1(r[1]):r[1]}${unit}</span></div>`).join('')};
+const cols=(vals,labels)=>{const mx=Math.max(1,...vals),mi=vals.indexOf(Math.max(...vals));return`<div class="cols">${vals.map((v,i)=>`<div class="${i===mi&&v>0?'mx':''}" style="height:${(v/mx*100).toFixed(1)}%" title="${esc(labels[i])}: ${v}"></div>`).join('')}</div><div class="cl">${labels.map((l,i)=>`<span>${vals.length>12&&i%3?'':esc(l)}</span>`).join('')}</div>`};
+const tile=(v,l,key)=>`<div class="tile${key?' key':''}"><b>${v}</b><span>${l}</span></div>`;
+function statBlocks(list,peakOf){
+  const n=list.length,g=list.reduce((s,d)=>s+gr(d),0),ss=sessions(list);
+  const byN={};list.forEach(d=>byN[d.n]=(byN[d.n]||0)+1);
+  const top=Object.entries(byN).sort((a,b)=>b[1]-a[1]);
+  const hours=Array(24).fill(0);list.forEach(d=>hours[new Date(d.t).getHours()]++);
+  const hrs=[...hours.slice(12),...hours.slice(0,12)],hl=[...Array(24)].map((_,i)=>pad((i+12)%24));
+  const wd=Array(7).fill(0);list.forEach(d=>wd[(new Date(d.t).getDay()+6)%7]++);
+  return{n,g,ss,top,hrs,hl,wd}}
+async function renderStats(){
+  pS();$('speriod').querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(V.period)===b.dataset.v));
+  const el=$('sbody'),since=V.period==='all'?0:Date.now()-V.period*DAY;
+  if(V.scope==='group'){
+    if(!ME)return needLogin(el);
+    el.innerHTML='<p class="note">Lädt …</p>';
+    let G;try{G=await API('GET','/api/group?days='+V.period)}catch(e){el.innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
+    const ppl=G.people.map(p=>({...p,list:p.drinks.filter(d=>d.t>=since)})).filter(p=>p.list.length);
+    const all=ppl.flatMap(p=>p.list.map(d=>({...d,who:p.name}))),S=statBlocks(all);
+    if(!all.length){el.innerHTML='<div class="card"><p>In diesem Zeitraum wurde nichts geteilt.</p></div>';return}
+    const peaks=ppl.map(p=>[p.name,Math.max(0,...sessions(p.list).map(s=>{const r=sim(s,p.k,p.beta,p.ta,p.def,p.limit,0);return r?r.pk:0}))]).sort((a,b)=>b[1]-a[1]);
+    const glass=ppl.map(p=>[p.name,+(p.list.reduce((s,d)=>s+gr(d),0)/10).toFixed(1)]).sort((a,b)=>b[1]-a[1]);
+    el.innerHTML=`<div class="tiles">${tile(ppl.length,'Personen haben geteilt',1)}${tile(S.n,'Getränke')}${tile(f1(S.g/10),'Standardgläser')}${tile(S.top[0]?esc(S.top[0][0]):'–','Beliebtestes Getränk')}</div>
+    <div class="two"><div class="blk"><h3>Standardgläser pro Person</h3>${hbars(glass)}</div>
+    <div class="blk"><h3>Höchster Wert pro Person</h3>${hbars(peaks.map(p=>[p[0],+p[1].toFixed(2)]),' ‰')}</div></div>
+    <div class="two"><div class="blk"><h3>Nach Getränk</h3>${hbars(S.top.slice(0,8))}</div>
+    <div class="blk"><h3>Nach Uhrzeit</h3>${cols(S.hrs,S.hl)}</div></div>
+    <p class="note">Nur geteilte Getränke zählen.</p>`;
+    return}
+  const list=D.filter(d=>d.t>=since),S=statBlocks(list),k=factor(P,T).k;
+  if(!list.length){el.innerHTML='<div class="card"><p>In diesem Zeitraum hast du nichts eingetragen.</p></div>';return}
+  const ev=S.ss.map(s=>{const r=sim(s,k,T.beta,T.ta,T.def,T.limit,0);return{t:s[0].t,n:s.length,g:s.reduce((a,d)=>a+gr(d),0),pk:r?r.pk:0}}).reverse();
+  const best=Math.max(0,...ev.map(e=>e.pk));
+  el.innerHTML=`<div class="tiles">${tile(S.n,'Getränke',1)}${tile(f1(S.g/10),'Standardgläser')}${tile(S.ss.length,S.ss.length===1?'Abend':'Abende')}${tile(f2(best)+' ‰','Höchster Wert')}${tile(S.top[0]?esc(S.top[0][0]):'–','Lieblingsgetränk')}</div>
+  <div class="two"><div class="blk"><h3>Nach Getränk</h3>${hbars(S.top.slice(0,8))}</div>
+  <div class="blk"><h3>Nach Wochentag</h3>${cols(S.wd,['Mo','Di','Mi','Do','Fr','Sa','So'])}</div></div>
+  <div class="two"><div class="blk"><h3>Nach Uhrzeit</h3>${cols(S.hrs,S.hl)}</div>
+  <div class="blk"><h3>Deine Abende</h3><div class="scroll"><table><thead><tr><th>Datum</th><th class="n">Getränke</th><th class="n">Gläser</th><th class="n">Spitze</th></tr></thead><tbody>
+  ${ev.slice(0,30).map(e=>`<tr><td>${dateTx(e.t)}</td><td class="n">${e.n}</td><td class="n">${f1(e.g/10)}</td><td class="n">${f2(e.pk)} ‰</td></tr>`).join('')}</tbody></table></div></div></div>
+  <p class="note">Ein Standardglas enthält etwa 10 g reinen Alkohol. Eigene Statistik inklusive privater Getränke.</p>`}
+
+/* ================= Verwaltung (nur Admin) ================= */
+let ADM=null;
+async function loadAdmin(){
+  try{ADM=await API('GET','/api/admin');renderAdmin()}catch(e){$('ausers').innerHTML=`<p class="err">${esc(e.message)}</p>`}}
+function renderAdmin(){
+  $('aregopen').checked=ADM.config.regOpen;$('anotice').value=ADM.config.notice;
+  const q=Date.now(),all=ADM.users.flatMap(u=>u.drinks);
+  const active=ADM.users.filter(u=>u.drinks.some(d=>d.t>=q-DAY)).length;
+  $('atiles').innerHTML=tile(ADM.users.length,'Profile',1)+tile(active,'aktiv in 24 h')+tile(all.length,'Getränke total')+tile(all.filter(d=>d.shared).length,'davon geteilt');
+  $('ausers').innerHTML=ADM.users.map(u=>{
+    const r=sim(recent(u.drinks,q),u.k,u.settings.beta,u.settings.ta,u.settings.def,u.settings.limit,q),cur=r?r.cur:0;
+    const ds=[...u.drinks].sort((a,b)=>b.t-a.t);
+    return`<details class="adm" data-u="${esc(u.id)}"><summary><span class="av">${initial(u.name)}</span>
+    <div><b>${esc(u.name)}</b>${u.admin?'<span class="tag">du</span>':''}<span class="tag${u.share?' on':''}">${u.share?'teilt':'privat'}</span>
+    <small class="note" style="display:block">${u.drinks.length} Getränke (${u.drinks.filter(d=>!d.shared).length} privat) · zuletzt aktiv ${u.seen?when(u.seen):'–'}</small></div>
+    <b style="font-size:22px">${f2(cur)} ‰</b></summary>
+    <div class="body">
+      <div class="row" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div><label>Name</label><input type="text" data-f="name" value="${esc(u.name)}" maxlength="20"></div>
+        <div><label>Neues Passwort</label><input type="text" data-f="password" placeholder="leer lassen = gleich" autocomplete="off"></div>
+      </div>
+      <div class="row" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <div><label>Geschlecht</label><select data-f="sex"><option value="m"${u.profile.sex==='m'?' selected':''}>Mann</option><option value="f"${u.profile.sex==='f'?' selected':''}>Frau</option></select></div>
+        <div><label>Alter</label><input type="number" data-f="age" value="${u.profile.age}"></div>
+        <div><label>Grösse</label><input type="number" data-f="h" value="${u.profile.h}"></div>
+        <div><label>Gewicht</label><input type="number" data-f="w" value="${u.profile.w}"></div>
+      </div>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500;margin-bottom:12px"><input type="checkbox" data-f="share"${u.share?' checked':''} style="width:22px;height:22px;accent-color:var(--wr)"> Teilen-Modus an</label>
+      <div class="btns" style="margin-bottom:14px"><button type="button" class="btn wr sm" data-a="save">Speichern</button><button type="button" class="btn sm" data-a="logout">Überall abmelden</button>${u.admin?'':'<button type="button" class="btn sm danger" data-a="del">Profil löschen</button>'}</div>
+      <h3 style="font-size:16px">Getränk eintragen</h3>
+      <div class="btns" style="margin-bottom:14px"><select data-f="add" style="width:auto;flex:1">${DR.map((d,i)=>`<option value="${i}">${esc(d.n)} · ${vol(d.ml)}</option>`).join('')}</select><input type="time" data-f="addt" value="${hmOf(q)}" style="width:120px"><button type="button" class="btn sm" data-a="add">Eintragen</button></div>
+      <h3 style="font-size:16px">Alle Getränke (auch private)</h3>
+      ${ds.length?ds.slice(0,200).map(d=>`<div class="ad" data-d="${esc(d.id)}"><div>${esc(d.n)} <small>${vol(d.ml)} · ${pct(d.a)} %</small></div><small>${when(d.t)}</small>
+        <button type="button" class="ib sh" data-a="dshare" aria-pressed="${!!d.shared}" title="${d.shared?'geteilt':'privat'}">${d.shared?I_SHARE:I_LOCK}</button>
+        <button type="button" class="ib" data-a="ddel" aria-label="Löschen">×</button></div>`).join(''):'<p class="note">Keine Getränke.</p>'}
+    </div></details>`}).join('')}
+$('ausers').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const box=b.closest('[data-u]'),uidv=box.dataset.u,f=n=>box.querySelector(`[data-f="${n}"]`);
+  const open=[...document.querySelectorAll('details.adm[open]')].map(x=>x.dataset.u);
+  try{
+    const a=b.dataset.a;
+    if(a==='save'){const body={name:f('name').value,share:f('share').checked,profile:{sex:f('sex').value,age:+f('age').value,h:+f('h').value,w:+f('w').value}};if(f('password').value)body.password=f('password').value;
+      await API('PUT','/api/admin/users/'+uidv,body);toast('Gespeichert')}
+    if(a==='logout'){await API('PUT','/api/admin/users/'+uidv,{logout:true});toast('Auf allen Geräten abgemeldet')}
+    if(a==='del'){if(!confirm('Dieses Profil mit allen Getränken löschen?'))return;await API('DELETE','/api/admin/users/'+uidv);toast('Profil gelöscht')}
+    if(a==='add'){const x=DR[+f('add').value],m=/^(\d{1,2}):(\d{2})/.exec(f('addt').value);const dt=new Date();if(m)dt.setHours(+m[1],+m[2],0,0);let t=dt.getTime();if(t>Date.now()+HOUR)t-=DAY;
+      await API('POST','/api/admin/users/'+uidv+'/drinks',{...mk(x),t});toast('Eingetragen')}
+    const row=b.closest('[data-d]');
+    if(a==='dshare'){await API('PUT','/api/drinks/'+row.dataset.d,{shared:b.getAttribute('aria-pressed')!=='true'})}
+    if(a==='ddel'){await API('DELETE','/api/drinks/'+row.dataset.d)}
+    ADM=await API('GET','/api/admin');renderAdmin();
+    open.forEach(id=>{const x=document.querySelector(`details.adm[data-u="${CSS.escape(id)}"]`);if(x)x.open=true});
+    if(uidv===ME.id)loadMe();
+  }catch(er){toast(er.message)}});
+$('asavecfg').addEventListener('click',async()=>{try{await API('PUT','/api/admin/config',{regOpen:$('aregopen').checked,notice:$('anotice').value});showNotice($('anotice').value.trim());toast('Gespeichert')}catch(e){toast(e.message)}});
+$('areload').addEventListener('click',loadAdmin);
+$('aexport').addEventListener('click',async()=>{try{const j=await API('GET','/api/admin/export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}));a.download='promillerechner-daten.json';a.click()}catch(e){toast(e.message)}});
+
+/* ================= Start ================= */
+loadMe();
+setInterval(()=>{if(V.view==='rechner'&&V.qmode==='now')calc();if(V.view==='gruppe'&&ME)loadGroup()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ME){API('GET','/api/me').then(r=>{D=r.drinks;ME=r.user;paintShare();renderAll();calc()}).catch(()=>{});if(V.view==='gruppe')loadGroup()}});
+}
+</script>
+</body>
+</html>

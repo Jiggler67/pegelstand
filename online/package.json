@@ -1,0 +1,16 @@
+{
+  "name": "promillerechner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Promillerechner mit Anmeldung, Teilen-Modus und Statistik",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "pg": "^8.11.3"
+  }
+}
