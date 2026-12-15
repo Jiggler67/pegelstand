@@ -52,12 +52,9 @@ button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .pers{margin-top:16px;border-top:1px solid #ffffff33;padding-top:14px;display:grid;gap:12px}
 .pers .goal{background:#ffffff14;border-radius:12px;padding:10px 12px;font-size:15px}
 .pers .goal.hi{background:var(--ac);color:var(--acink)}
-.pers .fq{font-size:14px;color:var(--soft);margin-bottom:6px}
-.feel{display:flex;flex-wrap:wrap;gap:6px}
-.feel button{height:36px;padding:0 12px;border-radius:99px;border:1.5px solid #ffffff55;background:none;color:#fff;cursor:pointer;font-size:14px}
-.feel button:hover{background:#ffffff22}
-.feel button i,.fdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
-.pers .hint{font-size:14px;color:var(--soft)}
+.limx{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;color:var(--mute);margin:-2px 0 16px}
+.limx b{grid-column:1/-1;color:var(--ink,inherit);font-size:13px;margin-top:6px}
+.limx em{font-style:normal;font-weight:700;white-space:nowrap}
 .chartbox{background:var(--wr2);border-radius:18px;padding:14px 10px 6px;display:flex;flex-direction:column}
 .lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--soft);padding:0 8px 8px}
 .lg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;background:#fff}
@@ -280,7 +277,6 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
     <div class="chartbox">
       <div class="lg"><span><i></i>Promille-Verlauf</span><span><i style="background:var(--ac)"></i>Grenzwert <span id="limlg">0,5</span> ‰</span><span><i style="background:#ffffff88;height:12px;width:2px"></i>Abfragezeit</span></div>
       <svg id="chart" role="img" aria-label="Verlauf des Blutalkohols über die Zeit"></svg>
-      <p class="sub" style="margin:6px 8px 4px;font-size:14px">Nur eine Schätzung. Wer getrunken hat, fährt nicht.</p>
     </div>
   </div>
 </section>
@@ -313,7 +309,6 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
         </div>
         <button type="button" class="btn ac" id="oadd" style="width:100%;margin:8px 0 12px">Hinzufügen</button>
       </div>
-      <p class="note" id="addnote">Antippen fügt ein Getränk mit der Uhrzeit jetzt hinzu.</p>
       <div class="list">
         <div class="lh"><h3>Letzte 24 Stunden <span id="cnt"></span></h3></div>
         <div id="list"></div>
@@ -341,14 +336,24 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
       </select>
       <label>Mein Ziel: höchstens</label>
       <div class="chips" id="goals"></div>
-      <p class="note" style="margin:-2px 0 14px">Der Rechner sagt dir dann, wie viel noch drin liegt, und warnt, bevor du darüber kommst.</p>
+<div class="limx">
+        <b>Grenzen beim Autofahren (Schweiz)</b>
+        <em>0,1 ‰</em><span>mit Lernfahr- oder Ausweis auf Probe, Berufsfahrer</span>
+        <em>0,5 ‰</em><span>für alle anderen – darüber gilt man als fahrunfähig</span>
+        <em>0,8 ‰</em><span>schwere Widerhandlung: Ausweis mindestens 3 Monate weg</span>
+        <b>Ab wann man betrunken ist (ungefähr)</b>
+        <em>0,3 ‰</em><span>man spürt es, leicht enthemmt</span>
+        <em>0,5 ‰</em><span>angetrunken: langsamer, schätzt Abstände falsch ein</span>
+        <em>1,0 ‰</em><span>betrunken: lallen, schwanken, Stimmung kippt</span>
+        <em>2,0 ‰</em><span>stark betrunken: Erinnerungslücken, Erbrechen</span>
+        <em>3,0 ‰</em><span>Lebensgefahr – sofort 144 anrufen</span>
+      </div>
       <label>Promille anzeigen für</label>
       <div class="seg" id="qmode">
         <button type="button" data-v="now" aria-pressed="true">Jetzt (live)</button>
         <button type="button" data-v="at" aria-pressed="false">Andere Uhrzeit</button>
       </div>
       <div id="qwrap" hidden><label for="qtime">Uhrzeit</label><input id="qtime" type="time"></div>
-      <p class="note" id="qnote">Der Wert oben läuft mit der Uhr mit.</p>
       <p class="note" id="sharenote"></p>
     </div>
   </div>
@@ -401,7 +406,6 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
 </section>
 </main>
 
-<footer class="band foot"><div class="in"><b>Wer getrunken hat, fährt nicht.</b> Alle Werte sind Schätzungen ohne Gewähr.</div></footer>
 
 <dialog id="login" aria-labelledby="lh">
   <div class="lhd"><h2 id="lh">Willkommen</h2><p>Mit einem Profil sind deine Getränke auf jedem Gerät da, und du kannst sie mit der Gruppe teilen – nur wenn du willst.</p></div>
@@ -431,7 +435,7 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
     <div class="grp"><h3>Welche Uhrzeiten zählen</h3><p>Bei jedem Getränk zählt die Uhrzeit, zu der du <b>angefangen</b> hast. Unter „Promille anzeigen für“ wählst du, für welchen Moment der Wert oben gilt: „Jetzt“ läuft live mit der Uhr mit, „Andere Uhrzeit“ zeigt den Wert zu einem beliebigen Zeitpunkt, zum Beispiel morgen früh.</p></div>
     <div class="grp"><h3>So wird gerechnet</h3><p>Pro Getränk: Menge × Alkoholgehalt × 0,789 g/ml ergibt die Gramm reinen Alkohols. Bei einem Mischgetränk zählt nur der Anteil des alkoholischen Getränks. Davon wird das Resorptionsdefizit abgezogen. Der Rest verteilt sich im Körperwasser: bei Watson BAK = 0,8 × A ÷ (1,055 × Körperwasser), bei Widmark und Seidl BAK = A ÷ (r × Gewicht).</p></div>
     <div class="grp"><h3>Zeitverlauf</h3><p>Jedes Getränk kommt während der Trinkdauer in den Magen und geht von dort zuerst schnell, dann immer langsamer ins Blut – nach der Aufnahmezeit sind etwa 95 % aufgenommen. Gleichzeitig baut die Leber ab: ab etwa 0,5 ‰ eine feste Menge pro Stunde, bei kleinen Werten langsamer. Die Kurve wird Minute für Minute berechnet.</p></div>
-    <div><h3>Grenzen</h3><p>Medikamente, Müdigkeit, Krankheit und Trinkgewohnheit verändern den Wert. Echte Messungen können deutlich abweichen. Der Rechner ersetzt keinen Atem- oder Bluttest und sagt nie, ob man fahren darf.</p></div>
+    <div><h3>Grenzen</h3><p>Medikamente, Müdigkeit, Krankheit und Trinkgewohnheit verändern den Wert. Echte Messungen können deutlich abweichen. Der Rechner ersetzt keinen Atem- oder Bluttest.</p></div>
   </div>
 </dialog>
 
@@ -558,8 +562,6 @@ const LIMS=[0,0.1,0.5,0.8];
 const DEF_P={sex:'m',age:25,h:175,w:70};
 const DEF_S={model:'widmark',rman:0.7,food:'snack',def:15,ta:60,beta:0.15,limit:0.5,goal:0,v:2};
 const GOALS=[0,0.5,0.8,1,1.5];
-// Gefühls-Check: Stufe → [Text, Farbe]
-const FEEL=[null,['Nüchtern','#8fd19e'],['Locker','#d8e86a'],['Angeheitert','#f2c14e'],['Betrunken','#f08a4b'],['Zu viel','#e04b5a']];
 const MIN=60000,HOUR=3600000,DAY=86400000,KM=0.05;
 
 /* ================= Helfer ================= */
@@ -594,12 +596,11 @@ const API=async(method,url,body)=>{
 const LKEY='promillerechner-online';
 let ME=null;                 // angemeldetes Profil oder null
 let D=[];                    // eigene Getränke {id,n,cat,ml,a,d,t,mix,shared}
-let FEELS=[];                // eigene Gefühls-Checks {id,t,lvl}
 let P={...DEF_P},T={...DEF_S};
 const V={view:'rechner',cat:'bier',qmode:'now',qtime:hmOf(Date.now()),open:null,scope:'me',period:7};
 let local={};
 try{local=JSON.parse(localStorage.getItem(LKEY)||'{}')||{}}catch(e){}
-const saveLocal=()=>{try{local.view={cat:V.cat};if(!ME){local.profile=P;local.settings=T;local.drinks=D;local.feels=FEELS}localStorage.setItem(LKEY,JSON.stringify(local))}catch(e){}};
+const saveLocal=()=>{try{local.view={cat:V.cat};if(!ME){local.profile=P;local.settings=T;local.drinks=D}localStorage.setItem(LKEY,JSON.stringify(local))}catch(e){}};
 if(local.view?.cat&&CAT.some(c=>c[0]===local.view.cat))V.cat=local.view.cat;
 
 const pushServer=debounce(()=>{if(ME)API('PUT','/api/me',{profile:P,settings:T}).catch(e=>toast(e.message))},600);
@@ -662,16 +663,7 @@ function calc(){
   R=sim(rec,F.k,T.beta,T.ta,T.def,T.limit,q);
   show(R?R.cur:0,R);draw();personal(F.k,q,rec)}
 
-/* ================= Persönlich: Ziel und Gefühls-Check ================= */
-// geschätzter Wert zu einem Zeitpunkt (mit dem heutigen Profil)
-const bacAt=(t,k)=>{const r=sim(recent(D,t),k,T.beta,T.ta,T.def,T.limit,t);return r?r.cur:0};
-// Was du bei einem ähnlichen Wert früher angegeben hast
-function feelHint(v,k){
-  if(v<0.05)return'';
-  const past=FEELS.filter(f=>f.t<Date.now()-2*HOUR).map(f=>({lvl:f.lvl,v:bacAt(f.t,k)})).filter(f=>Math.abs(f.v-v)<=0.2);
-  if(past.length<2)return'';
-  const n={};past.forEach(f=>n[f.lvl]=(n[f.lvl]||0)+1);const top=+Object.entries(n).sort((a,b)=>b[1]-a[1])[0][0];
-  return`Bei ähnlichen Werten hast du dich früher meist <b>„${FEEL[top][0]}“</b> gefühlt (${past.length}× angegeben).`}
+/* ================= Persönlich: Ziel ================= */
 // Wie viele Stangen (3 dl Bier) gehen jetzt noch, ohne das Ziel zu überschreiten?
 function roomLeft(rec,k,q){
   const one=n=>{const add=[...Array(n)].map((_,i)=>({t:q+i*20*MIN,ml:300,a:4.8,d:15}));const r=sim([...rec,...add],k,T.beta,T.ta,T.def,T.limit,q);return r?r.pk:0};
@@ -684,15 +676,7 @@ function personal(k,q,rec){
     else{const n=roomLeft(rec,k,q);
       h+=n?`<div class="goal">Bis zu deinem Ziel von ${f1(T.goal)} ‰ liegt jetzt noch etwa <b>${n>=8?'mehr als 7':n} ${n===1?'Stange':'Stangen'}</b> Bier (je 3 dl) drin.</div>`
         :`<div class="goal hi"><b>Ziel erreicht.</b> Noch ein Getränk würde dich über ${f1(T.goal)} ‰ bringen. Ab jetzt besser Wasser.</div>`}}
-  if(R&&now&&R.qo>=0&&R.qo<=R.end){
-    h+=`<div><div class="fq">Wie fühlst du dich gerade? <span style="opacity:.75">(nur für dich)</span></div><div class="feel">${FEEL.slice(1).map((f,i)=>`<button type="button" data-l="${i+1}"><i style="background:${f[1]}"></i>${f[0]}</button>`).join('')}</div></div>`;
-    const hint=feelHint(R.cur,k);if(hint)h+=`<div class="hint">${hint}</div>`}
   el.innerHTML=h;el.hidden=!h}
-$('pers').addEventListener('click',async e=>{const b=e.target.closest('[data-l]');if(!b)return;
-  const lvl=+b.dataset.l,t=Date.now(),v=bacAt(t,factor(P,T).k);let f={id:'tmp'+t,t,lvl};
-  if(ME){try{f=(await API('POST','/api/me/feel',{lvl,t})).feel}catch(err){toast(err.message);return}}
-  FEELS.push(f);saveLocal();calc();
-  toast(`Gespeichert: „${FEEL[lvl][0]}“ bei geschätzt ${f2(v)} ‰`,()=>{FEELS=FEELS.filter(x=>x.id!==f.id);if(ME&&!String(f.id).startsWith('tmp'))API('DELETE','/api/me/feel/'+encodeURIComponent(f.id)).catch(()=>{});saveLocal();calc()})});
 const info=(d,k)=>`${vol(+d.ml)} · `+(d.mix?`Mischung ${d.mix.sh}/${100-d.mix.sh}, ${pct(d.mix.a)} %`:`${pct(d.a)} %`)+` · ${f1(gr(d))} g · ca. ${f2(gr(d)*(1-T.def/100)*k)} ‰`;
 const clock=o=>when((R.t0+o)*MIN);
 function show(v,r){
@@ -734,9 +718,6 @@ function draw(){
   s+=`<path d="${p}Z" fill="#ffffff22"/><path d="${p}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
   if(T.limit>0)s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(T.limit)}" y2="${y(T.limit)}" stroke="#f2e94e" stroke-width="2" stroke-dasharray="6 5"/>`;
   R.ds.forEach(o=>s+=`<circle cx="${x(o)}" cy="${y(0)}" r="4.5" fill="#fff" stroke="#47091f" stroke-width="2"/>`);
-  // eigene Gefühls-Checks als farbige Punkte auf der Kurve
-  FEELS.forEach(f=>{const o=Math.floor(f.t/MIN)-R.t0;if(o<0||o>R.end||!FEEL[f.lvl])return;
-    s+=`<circle cx="${x(o)}" cy="${y(R.c[o]||0)}" r="6" fill="${FEEL[f.lvl][1]}" stroke="#47091f" stroke-width="2"><title>${hmOf(f.t)}: ${FEEL[f.lvl][0]}</title></circle>`});
   if(R.qo>=0&&R.qo<=T0){const qv=R.cur,qx=x(R.qo);
     s+=`<line x1="${qx}" x2="${qx}" y1="${pt}" y2="${y(0)}" stroke="#ffffff88" stroke-width="1.5"/><circle cx="${qx}" cy="${y(qv)}" r="7" fill="#f2e94e" stroke="#fff" stroke-width="2.5"/>`;
     const lx=Math.min(Math.max(qx,pl+40),W-pr-40);s+=`<text x="${lx}" y="${Math.max(pt+12,y(qv)-14)}" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">${f2(qv)} ‰</text>`}
@@ -761,9 +742,7 @@ function sync(){
   $('qwrap').hidden=V.qmode!=='at';
   $('rmanwrap').hidden=T.model!=='manual';
   $('rmano').textContent=f2(+T.rman);$('betao').textContent=f2(+T.beta)+' ‰';$('defo').textContent=T.def+' %';$('tao').textContent=T.ta+' min';
-  $('limlg').textContent=f1(T.limit);
-  $('addnote').textContent='Antippen fügt ein Getränk mit der Uhrzeit '+(V.qmode==='at'?V.qtime+' Uhr':'jetzt')+' hinzu.'+(ME?(ME.share?' Es wird mit der Gruppe geteilt.':' Es bleibt privat.'):'');
-  $('qnote').textContent=V.qmode==='at'?'Zeigt den Wert zur gewählten Uhrzeit, z. B. morgen früh.':'Der Wert oben läuft mit der Uhr mit.'}
+  $('limlg').textContent=f1(T.limit);}
 PF.forEach(k=>$(k).addEventListener('input',e=>{if(e.target.value==='')return;P[k]=+e.target.value;savePS();calc()}));
 SF.forEach(k=>$(k).addEventListener('input',e=>{const v=e.target.value;
   if(k==='food'||k==='model')T[k]=v;else{if(v==='')return;T[k]=+v}
@@ -869,7 +848,7 @@ $('logout').addEventListener('click',async()=>{await API('POST','/api/logout').c
 $('pwsave').addEventListener('click',async()=>{$('pwerr').textContent='';
   try{await API('POST','/api/me/password',{old:$('pwold').value,password:$('pwnew').value});$('pwold').value=$('pwnew').value='';toast('Passwort geändert')}catch(e){$('pwerr').textContent=e.message}});
 $('delall').addEventListener('click',async()=>{if(!confirm('Wirklich alle deine Getränke löschen? Das kann nicht rückgängig gemacht werden.'))return;
-  await API('DELETE','/api/me/drinks').catch(e=>toast(e.message));D=[];FEELS=[];renderAll();calc();toast('Alle Getränke gelöscht')});
+  await API('DELETE','/api/me/drinks').catch(e=>toast(e.message));D=[];renderAll();calc();toast('Alle Getränke gelöscht')});
 $('delacc').addEventListener('click',async()=>{if(!confirm('Profil und alle Getränke endgültig löschen?'))return;
   try{await API('DELETE','/api/me');local={};saveLocal();location.reload()}catch(e){toast(e.message)}});
 
@@ -886,11 +865,11 @@ function paintShare(){$('sharebtn').hidden=!ME;$('loginbtn').hidden=!!ME;if(!ME)
 async function loadMe(){
   try{
     const r=await API('GET','/api/me');
-    ME=r.user;D=r.drinks;FEELS=r.feels||[];P={...DEF_P,...ME.profile};T={...DEF_S,...ME.settings};
+    ME=r.user;D=r.drinks;P={...DEF_P,...ME.profile};T={...DEF_S,...ME.settings};
     showNotice(r.notice);
   }catch(e){
     ME=null;P={...DEF_P,...(local.profile||{})};T={...DEF_S,...(local.settings||{})};
-    if(T.v!==2){if(T.model==='watson')T.model='widmark';T.v=2}D=Array.isArray(local.drinks)?local.drinks.filter(d=>d&&d.t):[];FEELS=Array.isArray(local.feels)?local.feels:[];
+    if(T.v!==2){if(T.model==='watson')T.model='widmark';T.v=2}D=Array.isArray(local.drinks)?local.drinks.filter(d=>d&&d.t):[];
     if(e.status!==401)toast('Server nicht erreichbar – du arbeitest gerade ohne Profil.');
     API('GET','/api/config').then(c=>showNotice(c.notice)).catch(()=>{});
   }
@@ -956,17 +935,6 @@ function statBlocks(list,peakOf){
   const hrs=[...hours.slice(12),...hours.slice(0,12)],hl=[...Array(24)].map((_,i)=>pad((i+12)%24));
   const wd=Array(7).fill(0);list.forEach(d=>wd[(new Date(d.t).getDay()+6)%7]++);
   return{n,g,ss,top,hrs,hl,wd}}
-// Dein Körpergefühl: bei welchem geschätzten Wert hast du dich wie gefühlt?
-function feelStats(since,k){
-  const fs=FEELS.filter(f=>f.t>=since&&FEEL[f.lvl]).map(f=>({...f,v:bacAt(f.t,k)}));
-  if(!fs.length)return`<div class="blk" style="margin-top:18px"><h3>Dein Körpergefühl</h3><p class="note">Tippe oben bei „Wie fühlst du dich gerade?“ ab und zu an. Hier siehst du dann, ab welchem Wert du dich wie fühlst – und der Rechner erinnert dich später daran.</p></div>`;
-  const rows=[1,2,3,4,5].map(l=>{const a=fs.filter(f=>f.lvl===l);return a.length?[l,a.reduce((s,f)=>s+f.v,0)/a.length,a.length]:null}).filter(Boolean);
-  const drunk=fs.filter(f=>f.lvl>=4).map(f=>f.v);
-  const tip=drunk.length?`Betrunken oder schlechter hast du dich ab etwa <b>${f2(Math.min(...drunk))} ‰</b> gefühlt. Setz dein Ziel ruhig darunter.`:'Du hast dich bisher nie „betrunken“ eingetragen.';
-  return`<div class="blk" style="margin-top:18px"><h3>Dein Körpergefühl</h3>
-  <div class="scroll"><table><thead><tr><th>Gefühl</th><th class="n">Ø geschätzter Wert</th><th class="n">Anzahl</th></tr></thead><tbody>
-  ${rows.map(r=>`<tr><td><span class="fdot" style="background:${FEEL[r[0]][1]}"></span>${FEEL[r[0]][0]}</td><td class="n">${f2(r[1])} ‰</td><td class="n">${r[2]}</td></tr>`).join('')}</tbody></table></div>
-  <p class="note" style="margin-top:8px">${tip}</p></div>`}
 async function renderStats(){
   pS();$('speriod').querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(V.period)===b.dataset.v));
   const el=$('sbody'),since=V.period==='all'?0:Date.now()-V.period*DAY;
@@ -996,7 +964,6 @@ async function renderStats(){
   <div class="two"><div class="blk"><h3>Nach Uhrzeit</h3>${cols(S.hrs,S.hl)}</div>
   <div class="blk"><h3>Deine Abende</h3><div class="scroll"><table><thead><tr><th>Datum</th><th class="n">Getränke</th><th class="n">Gläser</th><th class="n">Spitze</th></tr></thead><tbody>
   ${ev.slice(0,30).map(e=>`<tr><td>${dateTx(e.t)}</td><td class="n">${e.n}</td><td class="n">${f1(e.g/10)}</td><td class="n">${f2(e.pk)} ‰</td></tr>`).join('')}</tbody></table></div></div></div>
-  ${feelStats(since,k)}
   <p class="note">Ein Standardglas enthält etwa 10 g reinen Alkohol. Eigene Statistik inklusive privater Getränke.</p>`}
 
 /* ================= Verwaltung (nur Admin) ================= */
