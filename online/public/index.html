@@ -606,10 +606,20 @@ function sim(drinks,k,beta,ta,def,limit,q){
   const c=new Float64Array(size+1),b=beta/60;let v=0,rate=0,end=0,pk=0,pki=0;
   // Abbau: ab ca. 0,5 ‰ gleich der Abbaurate, bei kleinen Werten langsamer (Sättigungskinetik, Km 0,05 ‰)
   for(let t=0;t<=size;t++){rate+=inc[t];v+=rate;if(v>0)v=Math.max(0,v-b*v*(1+KM)/(KM+v));if(t>E&&v<0.01)v=0;c[t]=v;if(v>pk){pk=v;pki=t}if(v>0)end=t+1;if(t>E&&v<=0)break}
-  let la=-1;for(let t=end;t>=0;t--)if(c[t]>limit+1e-9){la=t;break}
   const qo=Math.floor(q/MIN)-t0;
+  // In "Runden" aufteilen: Eine neue Runde beginnt, wenn vorher wieder ~0 ‰ erreicht und alles aufgenommen war.
+  // Gezeigt wird nur die Runde, in der die Abfragezeit liegt (sonst die nächste kommende, sonst die letzte).
+  const idx=drinks.map((d,i)=>({i,s:Math.floor(d.t/MIN)-t0,L:Math.max(1,(+d.d||0)+ta)})).sort((a,b)=>a.s-b.s);
+  const eps=[];let absEnd=-1;
+  idx.forEach(o=>{if(!eps.length||(o.s>=absEnd&&(o.s===0||c[o.s-1]<0.01)))eps.push({s:o.s,ids:[]});eps[eps.length-1].ids.push(o.i);absEnd=Math.max(absEnd,o.s+o.L)});
+  if(eps.length>1){
+    eps.forEach((e,j)=>e.e=j+1<eps.length?eps[j+1].s:end);
+    const pick=eps.find(e=>qo>=e.s&&qo<e.e)||eps.find(e=>e.s>qo)||eps[eps.length-1];
+    return sim(pick.ids.map(i=>drinks[i]),k,beta,ta,def,limit,q)}
+  let la=-1;for(let t=end;t>=0;t--)if(c[t]>limit+1e-9){la=t;break}
   return{c,t0,end,pk,pki,lim:la+1,qo,cur:qo>=0&&qo<=end?c[qo]:0,ds:ds.map(d=>d.m-t0)}}
-const recent=(list,q)=>list.filter(d=>d.t>=q-40*HOUR&&d.t<=q+HOUR);
+// Getränke der letzten 40 h und geplante bis 12 h im Voraus (sim zeigt davon nur die aktuelle Runde)
+const recent=(list,q)=>list.filter(d=>d.t>=q-40*HOUR&&d.t<=q+12*HOUR);
 const sessions=list=>{const s=[];[...list].sort((a,b)=>a.t-b.t).forEach(d=>{const cur=s[s.length-1];if(cur&&d.t-cur[cur.length-1].t<8*HOUR)cur.push(d);else s.push([d])});return s};
 
 /* ================= Anzeige Rechner ================= */
@@ -754,7 +764,10 @@ function renderList(){
   $('sharenote').textContent=ME?(ME.share?'Du teilst: Neue Getränke sehen die anderen in „Gruppe“.':'Du teilst nicht: Deine Getränke bleiben privat.'):''}
 const renderAll=()=>{renderTabs();renderList();sync()};
 const findD=id=>D.find(d=>d.id===id);
-const pushDrink=debounce(d=>{if(ME&&!String(d.id).startsWith('tmp'))API('PUT','/api/drinks/'+encodeURIComponent(d.id),d).catch(e=>toast(e.message));else saveLocal()},500);
+// Jedes Getränk hat seine eigene Speicher-Verzögerung, damit schnelle Änderungen an mehreren Getränken alle ankommen
+const pushTimers={};
+const pushDrink=d=>{clearTimeout(pushTimers[d.id]);pushTimers[d.id]=setTimeout(()=>{delete pushTimers[d.id];
+  if(ME&&!String(d.id).startsWith('tmp'))API('PUT','/api/drinks/'+encodeURIComponent(d.id),d).catch(e=>toast(e.message));else saveLocal()},500)};
 // Nach fertiger Uhrzeit-Eingabe die Liste neu ordnen
 $('list').addEventListener('change',e=>{if(e.target.dataset.k==='t')setTimeout(renderList,0)});
 $('list').addEventListener('input',e=>{
