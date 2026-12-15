@@ -275,7 +275,7 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
       <div class="pers" id="pers" hidden></div>
     </div>
     <div class="chartbox">
-      <div class="lg"><span><i></i>Promille-Verlauf</span><span><i style="background:var(--ac)"></i>Grenzwert <span id="limlg">0,5</span> ‰</span><span><i style="background:#ffffff88;height:12px;width:2px"></i>Abfragezeit</span></div>
+      <div class="lg"><span><i></i>Promille-Verlauf</span><span><i style="background:var(--ac)"></i><span id="limwd">Grenzwert</span> <span id="limlg">0,5</span> ‰</span><span><i style="background:#ffffff88;height:12px;width:2px"></i>Abfragezeit</span></div>
       <svg id="chart" role="img" aria-label="Verlauf des Blutalkohols über die Zeit"></svg>
     </div>
   </div>
@@ -684,7 +684,7 @@ function show(v,r){
   $('curbr').innerHTML=f2(v/2)+' mg/l Atemalkohol<span class="hm"> (CH-Umrechnung 1:2000)</span>';
   const L=LV.find(l=>v>=l[0]&&v<l[1])||LV[0],over=v>=T.limit&&v>0;
   $('lvl').textContent=L[2];$('lvl').className='lvl'+(over?' hi':'');
-  let tx=L[3]+(over?` Über dem Grenzwert von ${f1(T.limit)} ‰.`:'');
+  let tx=L[3]+(over?` Über ${+T.goal>0?'deinem Ziel':'dem Grenzwert'} von ${f1(T.limit)} ‰.`:'');
   if(+P.age<18&&D.some(d=>(d.mix?d.mix.a:+d.a)>=15&&d.t>=Date.now()-DAY))tx+=' Hinweis: Spirituosen sind in der Schweiz erst ab 18 erlaubt.';
   $('lvltx').textContent=tx;
   $('minv').textContent=f2(v)+' ‰';
@@ -693,7 +693,7 @@ function show(v,r){
   else{
     $('peak').textContent=f2(r.pk)+' ‰';$('peakt').textContent='Spitzenwert um '+clock(r.pki);
     const lt=T.limit>0?r.lim:r.end;
-    if(lt<=0){$('lim').textContent='nie darüber';$('limt').textContent=`Grenzwert ${f1(T.limit)} ‰`}
+    if(lt<=0){$('lim').textContent='nie darüber';$('limt').textContent=`${+T.goal>0?'Dein Ziel':'Grenzwert'} ${f1(T.limit)} ‰`}
     else{$('lim').textContent=clock(lt);$('limt').textContent=`Unter ${f1(T.limit)} ‰`+(r.qo<lt?' · in '+dur(lt-Math.max(0,r.qo)):' · bereits erreicht')}
     $('sober').textContent=clock(r.end);$('sobert').textContent='Wieder bei 0,0 ‰'+(r.qo<r.end?' · in '+dur(r.end-Math.max(0,r.qo)):' · bereits erreicht')}
   $('scale').innerHTML=LV.slice(1).map(l=>`<div class="sc${v>=l[0]&&v<l[1]?' cur':''}"><b>${l[1]>9?'ab '+f1(l[0]):f1(l[0])+'–'+f1(l[1])} ‰</b><div><span class="t">${l[2]}</span><div class="d">${l[3]}</div></div></div>`).join('')}
@@ -735,6 +735,7 @@ const pQ=segs('qmode',()=>V.qmode,v=>{V.qmode=v;sync();calc()});
 const PF=['age','h','w'],SF=['food','model','rman','beta','def','ta'];
 function fill(){
   PF.forEach(k=>$(k).value=P[k]);SF.forEach(k=>$(k).value=T[k]);$('qtime').value=V.qtime;pSex();pQ();
+  if(+T.goal>0)T.limit=+T.goal;
   $('goals').innerHTML=GOALS.map(v=>`<button type="button" class="chip${(+T.goal||0)===v?' on':''}" data-v="${v}">${v?f1(v)+' ‰':'Kein Ziel'}</button>`).join('');
   $('limits').innerHTML=LIMS.map(v=>`<button type="button" class="chip${T.limit===v?' on':''}" data-v="${v}">${f1(v)} ‰</button>`).join('');
   sync()}
@@ -742,15 +743,15 @@ function sync(){
   $('qwrap').hidden=V.qmode!=='at';
   $('rmanwrap').hidden=T.model!=='manual';
   $('rmano').textContent=f2(+T.rman);$('betao').textContent=f2(+T.beta)+' ‰';$('defo').textContent=T.def+' %';$('tao').textContent=T.ta+' min';
-  $('limlg').textContent=f1(T.limit);}
+  $('limlg').textContent=f1(T.limit);$('limwd').textContent=+T.goal>0?'Dein Ziel':'Grenzwert';}
 PF.forEach(k=>$(k).addEventListener('input',e=>{if(e.target.value==='')return;P[k]=+e.target.value;savePS();calc()}));
 SF.forEach(k=>$(k).addEventListener('input',e=>{const v=e.target.value;
   if(k==='food'||k==='model')T[k]=v;else{if(v==='')return;T[k]=+v}
   if(k==='food'){Object.assign(T,FOOD[v]);$('def').value=T.def;$('ta').value=T.ta}
   savePS();sync();calc()}));
 $('qtime').addEventListener('input',e=>{V.qtime=e.target.value;sync();calc()});
-$('goals').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;T.goal=+b.dataset.v;savePS();fill();calc()});
-$('limits').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;T.limit=+b.dataset.v;savePS();fill();calc()});
+$('goals').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;T.goal=+b.dataset.v;T.limit=T.goal>0?T.goal:DEF_S.limit;savePS();fill();calc()});
+$('limits').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;T.limit=+b.dataset.v;if(+T.goal>0)T.goal=T.limit;savePS();fill();calc()});
 $('resetset').addEventListener('click',()=>{Object.assign(T,DEF_S);savePS();fill();calc()});
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openDlg($(b.dataset.open))));
 const openDlg=d=>{try{d.showModal()}catch(e){d.setAttribute('open','')}};
