@@ -218,6 +218,7 @@ function cleanSettings(s = {}, base = DEF_SETTINGS) {
     ta: Math.round(num(s.ta, 15, 150, base.ta)),
     beta: num(s.beta, 0.08, 0.25, base.beta),
     limit: num(s.limit, 0, 3, base.limit),
+    goal: num(s.goal, 0, 3, base.goal || 0),   // persönliches Limit für den Abend (0 = keins)
     v: 2
   };
 }
@@ -362,7 +363,22 @@ route('GET', '/api/config', async (req, res) => send(res, 200, { regOpen: !!DB.c
 
 route('GET', '/api/me', async (req, res, b, u) => {
   if (Date.now() - (u.seen || 0) > 5 * 60000) { u.seen = Date.now(); save('user', u); }
-  send(res, 200, { user: meView(u), drinks: drinksOf(u.id).map(drinkView), notice: DB.config.notice || '' });
+  send(res, 200, { user: meView(u), drinks: drinksOf(u.id).map(drinkView), feels: u.feels || [], notice: DB.config.notice || '' });
+});
+
+/* Gefühls-Check: "Wie fühlst du dich gerade?" (privat, nur für die Person selbst und den Admin) */
+route('POST', '/api/me/feel', async (req, res, b, u) => {
+  const lvl = Math.round(num(b.lvl, 1, 5, 0));
+  if (!lvl) return fail(res, 400, 'Ungültige Angabe.');
+  const f = { id: uid(), t: Math.round(num(b.t, Date.now() - 3 * DAY, Date.now() + DAY, Date.now())), lvl };
+  u.feels = [...(u.feels || []), f].sort((a, c) => a.t - c.t).slice(-500);
+  save('user', u);
+  send(res, 200, { feel: f });
+});
+route('DELETE', '/api/me/feel/:id', async (req, res, b, u, p) => {
+  u.feels = (u.feels || []).filter(f => f.id !== p.id);
+  save('user', u);
+  send(res, 200, { ok: true });
 });
 
 route('PUT', '/api/me', async (req, res, b, u) => {
@@ -383,6 +399,7 @@ route('POST', '/api/me/password', async (req, res, b, u) => {
 
 route('DELETE', '/api/me/drinks', async (req, res, b, u) => {
   drinksOf(u.id).forEach(d => { DB.drinks.delete(d.id); remove('drink', d.id); });
+  if (u.feels && u.feels.length) { u.feels = []; save('user', u); }
   send(res, 200, { ok: true });
 });
 

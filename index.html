@@ -273,7 +273,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--wr)}
     </div>
     <div class="grp"><h3>Welche Uhrzeiten zählen</h3><p>Bei jedem Getränk zählt die Uhrzeit, zu der du <b>angefangen</b> hast. Unter „Promille anzeigen für“ wählst du, für welchen Moment der Wert oben gilt: „Jetzt“ läuft live mit der Uhr mit, „Andere Uhrzeit“ zeigt den Wert zu einem beliebigen Zeitpunkt, zum Beispiel morgen früh.</p></div>
     <div class="grp"><h3>So wird gerechnet</h3><p>Pro Getränk: Menge × Alkoholgehalt × 0,789 g/ml ergibt die Gramm reinen Alkohols. Bei einem Mischgetränk zählt nur der Anteil des alkoholischen Getränks. Davon wird das Resorptionsdefizit abgezogen. Der Rest verteilt sich im Körperwasser: bei Watson BAK = 0,8 × A ÷ (1,055 × Körperwasser), bei Widmark und Seidl BAK = A ÷ (r × Gewicht).</p></div>
-    <div class="grp"><h3>Zeitverlauf</h3><p>Jedes Getränk geht während der Trinkdauer plus der Aufnahmezeit gleichmässig ins Blut, gleichzeitig baut die Leber ab: ab etwa 0,5 ‰ eine feste Menge pro Stunde, bei kleinen Werten langsamer. Die Kurve wird Minute für Minute berechnet; Getränke nach Mitternacht zählen automatisch zum nächsten Tag.</p></div>
+    <div class="grp"><h3>Zeitverlauf</h3><p>Jedes Getränk kommt während der Trinkdauer in den Magen und geht von dort zuerst schnell, dann immer langsamer ins Blut – nach der Aufnahmezeit sind etwa 95 % aufgenommen. Gleichzeitig baut die Leber ab: ab etwa 0,5 ‰ eine feste Menge pro Stunde, bei kleinen Werten langsamer. Die Kurve wird Minute für Minute berechnet; Getränke nach Mitternacht zählen automatisch zum nächsten Tag.</p></div>
     <div><h3>Grenzen</h3><p>Medikamente, Müdigkeit, Krankheit und Trinkgewohnheit verändern den Wert. Echte Messungen können deutlich abweichen. Der Rechner ersetzt keinen Atem- oder Bluttest und sagt nie, ob man fahren darf.</p></div>
   </div>
 </dialog>
@@ -521,11 +521,13 @@ const calc=()=>{
   const ms=[...new Set(ds.map(d=>d.m))].sort((a,b)=>a-b);let t0=ms[0],gap=-1;
   ms.forEach((m,j)=>{const nx=j+1<ms.length?ms[j+1]:ms[0]+1440,g=nx-m;if(g>gap){gap=g;t0=j+1<ms.length?ms[j+1]:ms[0]}});
   const off=m=>(m-t0+1440)%1440;
-  let E=0;const inc=new Float64Array(1440*4);
-  ds.forEach(d=>{const s=off(d.m),L=Math.max(1,d.d+ta),rate=d.g*(1-def)*F.k/L;inc[s]+=rate;inc[s+L]-=rate;E=Math.max(E,s+L)});
-  const N=Math.min(inc.length-1,E+60*72),c=new Float64Array(N+1);let v=0,rate=0,end=0,pk=0,pki=0;
+  // Aufnahme: während der Trinkdauer in den Magen, von dort "erst viel, dann immer weniger" ins Blut
+  // (Aufnahme 1. Ordnung, nach der Aufnahmezeit ca. 95 % im Blut)
+  let E=0;const into=new Float64Array(1440*4);
+  ds.forEach(d=>{const s=off(d.m),D=Math.max(1,d.d),tot=d.g*(1-def)*F.k;for(let i=0;i<D;i++)into[s+i]+=tot/D;E=Math.max(E,s+D+2*ta)});
+  const ka=1-Math.exp(-3/ta),N=Math.min(into.length-1,E+60*72),c=new Float64Array(N+1);let v=0,St=0,end=0,pk=0,pki=0;
   // Abbau: ab ca. 0,5 ‰ gleich der Abbaurate, bei kleinen Werten langsamer (Sättigungskinetik, Km 0,05 ‰)
-  for(let t=0;t<=N;t++){rate+=inc[t];v+=rate;if(v>0)v=Math.max(0,v-beta*v*1.05/(0.05+v));if(t>E&&v<0.01)v=0;c[t]=v;if(v>pk){pk=v;pki=t}if(v>0)end=t+1;if(t>E&&v<=0)break}
+  for(let t=0;t<=N;t++){St+=into[t];const ab=St*ka;St-=ab;v+=ab;if(v>0)v=Math.max(0,v-beta*v*1.05/(0.05+v));if(t>E&&v<0.01)v=0;c[t]=v;if(v>pk){pk=v;pki=t}if(v>0)end=t+1;if(t>E&&v<=0)break}
   let qo=off(q);if(qo>end+12*60)qo=-(1440-qo);
   let lastAbove=-1;for(let t=end;t>=0;t--)if(c[t]>S.limit+1e-9){lastAbove=t;break}
   R={c,end,t0,qo,pk,pki,lim:lastAbove+1,ds:ds.map(d=>off(d.m))};
