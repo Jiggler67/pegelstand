@@ -562,6 +562,10 @@ const dur=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;return
 const vol=ml=>(ml>=100?String(+(ml/100).toFixed(2))+' dl':String(+(ml/10).toFixed(1))+' cl').replace('.',',');
 const gr=d=>Math.max(0,+d.ml)*Math.max(0,+d.a)/100*0.789;
 const initial=n=>esc((n||'?').trim().charAt(0).toUpperCase());
+// Uhrzeit "HH:MM" → Zeitpunkt gestern, heute oder morgen, je nachdem was am nächsten bei jetzt liegt
+const nearestDay=v=>{const m=/^(\d{1,2}):(\d{2})/.exec(v||'');if(!m)return null;const d=new Date();d.setHours(+m[1],+m[2],0,0);const t=d.getTime(),n=Date.now();
+  return [t-DAY,t,t+DAY].reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a)};
+const dayTag=t=>dayKey(t)===dayKey(Date.now())?'':dayKey(t)===dayKey(Date.now()-DAY)?' · gestern':dayKey(t)===dayKey(Date.now()+DAY)?' · morgen':'';
 const debounce=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
 
 const API=async(method,url,body)=>{
@@ -737,7 +741,7 @@ function renderList(){
   $('list').innerHTML=day.length?day.map(d=>{const L=look(d),o=V.open===d.id;return`<div class="it" data-id="${esc(d.id)}">
     <span class="mi">${svg(L.ic,L.col,L.l)}</span>
     <div><b>${esc(d.n)}</b><small data-g="${esc(d.id)}">${info(d,k)}</small></div>
-    <label class="tl">Beginn<input type="time" data-k="t" value="${hmOf(d.t)}"></label>
+    <label class="tl"><span>Beginn<span class="dy">${dayTag(d.t)}</span></span><input type="time" data-k="t" value="${hmOf(d.t)}"></label>
     ${ME?`<button type="button" class="ib sh" aria-pressed="${!!d.shared}" title="${d.shared?'Geteilt – tippen für privat':'Privat – tippen zum Teilen'}" aria-label="${d.shared?'Geteilt':'Privat'}">${d.shared?I_SHARE:I_LOCK}</button>`:'<span></span>'}
     <button type="button" class="ib e" aria-expanded="${o}" aria-label="${esc(d.n)} bearbeiten">✎</button>
     <button type="button" class="ib x" aria-label="${esc(d.n)} löschen">×</button>
@@ -751,10 +755,13 @@ function renderList(){
 const renderAll=()=>{renderTabs();renderList();sync()};
 const findD=id=>D.find(d=>d.id===id);
 const pushDrink=debounce(d=>{if(ME&&!String(d.id).startsWith('tmp'))API('PUT','/api/drinks/'+encodeURIComponent(d.id),d).catch(e=>toast(e.message));else saveLocal()},500);
+// Nach fertiger Uhrzeit-Eingabe die Liste neu ordnen
+$('list').addEventListener('change',e=>{if(e.target.dataset.k==='t')setTimeout(renderList,0)});
 $('list').addEventListener('input',e=>{
   const r=e.target.closest('.it'),k=e.target.dataset.k;if(!r||!k)return;
   const d=findD(r.dataset.id),v=e.target.value;if(!d||v==='')return;
-  if(k==='t'){const m=/^(\d{1,2}):(\d{2})/.exec(v);if(!m)return;const dt=new Date(d.t);dt.setHours(+m[1],+m[2],0,0);let t=dt.getTime();if(t>Date.now()+HOUR)t-=DAY;if(t<Date.now()-DAY-HOUR)t+=DAY;d.t=t}
+  if(k==='t'){const t=nearestDay(v);if(t==null)return;d.t=t;
+    const lb=r.querySelector('.tl .dy');if(lb)lb.textContent=dayTag(t)}
   else if(k==='msh'||k==='ma'){d.mix[k==='msh'?'sh':'a']=+v;d.a=+(d.mix.a*d.mix.sh/100).toFixed(2)}
   else d[k]=+v;
   pushDrink(d);calc()});
@@ -957,7 +964,7 @@ $('ausers').addEventListener('click',async e=>{
       await API('PUT','/api/admin/users/'+uidv,body);toast('Gespeichert')}
     if(a==='logout'){await API('PUT','/api/admin/users/'+uidv,{logout:true});toast('Auf allen Geräten abgemeldet')}
     if(a==='del'){if(!confirm('Dieses Profil mit allen Getränken löschen?'))return;await API('DELETE','/api/admin/users/'+uidv);toast('Profil gelöscht')}
-    if(a==='add'){const x=DR[+f('add').value],m=/^(\d{1,2}):(\d{2})/.exec(f('addt').value);const dt=new Date();if(m)dt.setHours(+m[1],+m[2],0,0);let t=dt.getTime();if(t>Date.now()+HOUR)t-=DAY;
+    if(a==='add'){const x=DR[+f('add').value],t=nearestDay(f('addt').value)??Date.now();
       await API('POST','/api/admin/users/'+uidv+'/drinks',{...mk(x),t});toast('Eingetragen')}
     const row=b.closest('[data-d]');
     if(a==='dshare'){await API('PUT','/api/drinks/'+row.dataset.d,{shared:b.getAttribute('aria-pressed')!=='true'})}
