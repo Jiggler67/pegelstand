@@ -24,6 +24,8 @@ const DAY = 86400000;
 /* ---------------- Speicher ---------------- */
 const DB = { users: new Map(), drinks: new Map(), config: { id: 'main' } };
 let backend;
+// Zustand des Speichers – wird dem Admin in der Verwaltung angezeigt
+const STORE = { kind: 'file', ok: true, error: '', last: 0 };
 let queue = Promise.resolve();
 const persist = fn => { queue = queue.then(fn).catch(e => console.error('Speicherfehler:', e.message)); return queue; };
 const load = (kind, data) => {
@@ -49,6 +51,7 @@ async function initStore() {
       save: (kind, o) => pool.query('insert into pr_items (kind, id, data) values ($1, $2, $3) on conflict (kind, id) do update set data = excluded.data', [kind, o.id, o]),
       del: (kind, id) => pool.query('delete from pr_items where kind = $1 and id = $2', [kind, id])
     };
+    STORE.kind = 'postgres';
     console.log('Speicher: PostgreSQL');
   } else if (process.env.GITHUB_TOKEN && process.env.GITHUB_REPO) {
     await initGithubStore();
@@ -72,6 +75,11 @@ async function initStore() {
       }, 150);
     });
     backend = { save: write, del: write };
+    if (PROD) {
+      STORE.ok = false;
+      STORE.error = 'GITHUB_TOKEN und GITHUB_REPO fehlen bei Render (Environment). Ohne sie gehen alle Profile und Getränke beim nächsten Einschlafen verloren.';
+      console.error('ACHTUNG: ' + STORE.error);
+    }
     console.log('Speicher: Datei', file, '(nur zum Testen – auf Render GITHUB_TOKEN und GITHUB_REPO oder DATABASE_URL setzen!)');
   }
   if (!DB.config.secret) { DB.config.secret = crypto.randomBytes(32).toString('hex'); }
@@ -91,6 +99,24 @@ async function initGithubStore() {
   const url = `${process.env.GITHUB_API || 'https://api.github.com'}/repos/${repo}/contents/${encodeURIComponent(file)}`;
   const headers = { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN.trim(), 'User-Agent': 'pegelstand', 'X-GitHub-Api-Version': '2022-11-28' };
   let sha = null;
+  STORE.kind = 'github';
+  const bad = msg => { STORE.ok = false; STORE.error = msg; console.error('ACHTUNG Speicher: ' + msg); };
+
+  // Zuerst prüfen, ob der Schlüssel das Repository überhaupt sieht und schreiben darf
+  const base = `${process.env.GITHUB_API || 'https://api.github.com'}/repos/${repo}`;
+  const rr = await fetch(base, { headers: { ...headers, Accept: 'application/vnd.github+json' } }).catch(e => ({ ok: false, status: 0, e }));
+  if (rr.status === 401) bad('GITHUB_TOKEN ist ungültig oder abgelaufen. Neuen Schlüssel erstellen und bei Render eintragen.');
+  else if (rr.status === 404 || rr.status === 403) bad(`Der Schlüssel hat keinen Zugriff auf das Repository "${repo}". Prüfe GITHUB_REPO (genau "Name/pegelstand-daten") und beim Schlüssel "Repository access".`);
+  else if (!rr.ok) bad(`GitHub nicht erreichbar (${rr.status || rr.e?.message}).`);
+  else {
+    const info = await rr.json().catch(() => ({}));
+    if (info.permissions && !info.permissions.push) bad(`Der Schlüssel darf in "${repo}" nur lesen. Beim Schlüssel "Contents" auf "Read and write" stellen.`);
+  }
+  if (!STORE.ok) {
+    // Trotzdem starten (damit der Admin die Meldung sieht), aber nichts überschreiben
+    backend = { save: async () => {}, del: async () => {} };
+    return;
+  }
 
   const fetchMeta = async () => {
     const r = await fetch(url, { headers: { ...headers, Accept: 'application/vnd.github+json' } });
@@ -126,13 +152,14 @@ async function initGithubStore() {
     if (r.status === 409 || r.status === 422) { const m = await fetchMeta(); sha = m ? m.sha : null; r = await put(); }
     if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 200)}`);
     sha = (await r.json()).content.sha;
+    STORE.ok = true; STORE.error = ''; STORE.last = Date.now();
   };
   const flush = async () => {
     clearTimeout(timer); timer = null;
     if (running) await running;
     if (!dirty) return;
     dirty = false;
-    running = upload().catch(e => { dirty = true; console.error('Speicherfehler GitHub:', e.message); schedule(30000); }).finally(() => { running = null; });
+    running = upload().catch(e => { dirty = true; STORE.ok = false; STORE.error = 'Speichern auf GitHub fehlgeschlagen: ' + e.message; console.error('Speicherfehler GitHub:', e.message); schedule(30000); }).finally(() => { running = null; });
     await running;
   };
   const schedule = (ms = 3000) => { dirty = true; if (!timer) timer = setTimeout(flush, ms); };
@@ -405,7 +432,7 @@ route('GET', '/api/admin', async (req, res) => {
   const users = [...DB.users.values()].sort((a, b) => a.created - b.created).map(x => ({
     ...meView(x), seen: x.seen, k: factorK(x.profile, x.settings), drinks: drinksOf(x.id).map(drinkView)
   }));
-  send(res, 200, { users, config: { regOpen: !!DB.config.regOpen, notice: DB.config.notice || '' } });
+  send(res, 200, { users, config: { regOpen: !!DB.config.regOpen, notice: DB.config.notice || '' }, storage: STORE });
 }, { admin: true });
 
 route('PUT', '/api/admin/config', async (req, res, b) => {

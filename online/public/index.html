@@ -372,6 +372,7 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
 <section class="band" id="v-verwaltung" hidden>
   <div class="in">
     <div class="vhead"><h2>Verwaltung</h2><div class="btns"><button type="button" class="btn sm" id="aexport">Alle Daten herunterladen</button><button type="button" class="btn sm" id="areload">Neu laden</button></div></div>
+    <div id="astore"></div>
     <div class="two" style="margin-bottom:24px">
       <div class="card">
         <h3>Seite</h3>
@@ -907,6 +908,10 @@ async function loadAdmin(){
   try{ADM=await API('GET','/api/admin');renderAdmin()}catch(e){$('ausers').innerHTML=`<p class="err">${esc(e.message)}</p>`}}
 function renderAdmin(){
   $('aregopen').checked=ADM.config.regOpen;$('anotice').value=ADM.config.notice;
+  const S=ADM.storage||{};
+  $('astore').innerHTML=S.ok===false
+    ?`<div class="card" style="background:#c8102e;color:#fff;margin-bottom:20px"><h3>Achtung: Daten werden nicht dauerhaft gespeichert</h3><p style="margin:0">${esc(S.error)}</p><p class="note" style="color:#ffd9de;margin:8px 0 0">Nach dem Einschlafen der Seite sind neue Profile und Getränke weg. Nach der Korrektur bei Render: „Save, rebuild, and deploy“.</p></div>`
+    :`<p class="note" style="margin:-6px 0 18px">Speicher: ${S.kind==='github'?'GitHub':S.kind==='postgres'?'Datenbank':'Datei'} · ${S.last?'zuletzt gespeichert '+when(S.last):'in Ordnung'}</p>`;
   const q=Date.now(),all=ADM.users.flatMap(u=>u.drinks);
   const active=ADM.users.filter(u=>u.drinks.some(d=>d.t>=q-DAY)).length;
   $('atiles').innerHTML=tile(ADM.users.length,'Profile',1)+tile(active,'aktiv in 24 h')+tile(all.length,'Getränke total')+tile(all.filter(d=>d.shared).length,'davon geteilt');
