@@ -559,8 +559,9 @@ const draw=()=>{
   let s='';
   const st=ymax>2.4?1:ymax>1.2?0.5:ymax>0.6?0.2:0.1;
   for(let v=0;v<=ymax+1e-9;v+=st)s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#ffffff22"/><text x="${pl-6}" y="${y(v)+4}" fill="#f1cfdc" font-size="12" text-anchor="end">${st<1?f1(v):v.toFixed(0)}</text>`;
-  const hs=T>1200?240:T>600?120:60,first=Math.ceil(R.t0/hs)*hs-R.t0;
-  for(let t=first;t<=T;t+=hs)if(x(t)>pl+16&&x(t)<W-pr-16)s+=`<text x="${x(t)}" y="${H-8}" fill="#f1cfdc" font-size="12" text-anchor="middle">${hm(R.t0+t)}</text>`;
+  // Zeitachse: Abstand so wählen, dass zwischen zwei Uhrzeiten mindestens ~64 px Platz ist
+  const pxMin=(W-pl-pr)/T,hs=[30,60,120,180,240,360,480,720].find(h=>h*pxMin>=64)||720,first=Math.ceil(R.t0/hs)*hs-R.t0;
+  for(let t=first;t<=T;t+=hs)if(x(t)>pl+18&&x(t)<W-pr-18)s+=`<line x1="${x(t)}" x2="${x(t)}" y1="${y(0)}" y2="${y(0)+4}" stroke="#ffffff55"/><text x="${x(t)}" y="${H-8}" fill="#f1cfdc" font-size="12" text-anchor="middle">${hm(R.t0+t)}</text>`;
   const step=Math.max(1,Math.floor(T/400));let p=`M${x(0)},${y(0)}`;
   for(let t=0;t<=Math.min(R.end,R.c.length-1);t+=step)p+=`L${x(t).toFixed(1)},${y(R.c[t]).toFixed(1)}`;
   p+=`L${x(R.end)},${y(0)}`;

@@ -38,8 +38,7 @@ button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .gear{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:44px;padding:0 14px;border-radius:99px;border:1.5px solid #ffffff55;background:none;color:#fff;cursor:pointer;font-weight:600}
 .gear:hover{background:#ffffff1a}
 .gear svg{width:20px;height:20px;flex:none}
-.share{border-color:#ffffff55}
-.share[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--acink)}
+.share{border-color:#ffffff55}.share .st{display:none}
 .top .in.res{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(18px,4vw,44px)}
 .sub{color:var(--soft)}
 .big{font-size:clamp(64px,10vw,108px);font-weight:800;line-height:.95;margin-top:10px;letter-spacing:-.02em}
@@ -212,7 +211,7 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
  nav#nav button[aria-current=page]{border-top-color:var(--ac);border-bottom:0}
  #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
  .gear span{display:none}.gear{padding:0;width:44px}
- .share span{display:inline;font-size:14px}.share{width:auto;padding:0 10px;gap:5px}.share .lt{display:none}
+ .share span{display:inline;font-size:14px}.share{width:auto;padding:0 10px;gap:5px}.share .lt{display:none}.share .st{display:inline}
  .hb{gap:6px}
  .head{margin-bottom:4px}.head h1{font-size:20px}
  .top{padding-bottom:20px}
@@ -248,7 +247,7 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
   <div class="in head">
     <h1>Pegelstand</h1>
     <div class="hb">
-      <button type="button" class="gear share" id="sharebtn" aria-pressed="false" hidden title="Teilen-Modus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c3 .2 5 2.6 5 5.8"/></svg><span><span class="lt">Teilen </span><span id="sharetx">aus</span></span></button>
+      <button type="button" class="gear share" id="sharebtn" hidden></button>
       <button type="button" class="gear" id="loginbtn" hidden><span style="display:inline">Anmelden</span></button>
       <button type="button" class="gear" data-open="inf" aria-label="Infos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.2v.1" stroke-linecap="round"/></svg><span>Infos</span></button>
       <button type="button" class="gear" data-open="set" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Einstellungen</span></button>
@@ -415,7 +414,7 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
       <div class="scale" id="scale"></div>
       <p class="note" style="margin-top:10px">Richtwerte – die Wirkung ist von Mensch zu Mensch verschieden. Notfall in der Schweiz: Sanität 144, europaweit 112.</p>
     </div>
-    <div class="grp"><h3>Teilen</h3><p>Ist „Teilen“ oben eingeschaltet, sehen die anderen in „Gruppe“ jedes neue Getränk und deinen geschätzten Promillewert. Was du bei ausgeschaltetem Teilen einträgst, bleibt privat. Bei jedem Getränk kannst du es später mit dem Personen-Knopf noch umstellen oder es löschen.</p></div>
+    <div class="grp"><h3>Teilen</h3><p>Neue Profile teilen von Anfang an: Die anderen sehen in „Gruppe“ jedes neue Getränk und deinen geschätzten Promillewert. Mit „Nicht mehr teilen“ oben bleibt alles, was du danach einträgst, privat; mit „Teilen“ schaltest du es wieder ein. Bei jedem Getränk kannst du es später mit dem Personen-Knopf noch umstellen oder es löschen.</p></div>
     <div class="grp"><h3>Welche Uhrzeiten zählen</h3><p>Bei jedem Getränk zählt die Uhrzeit, zu der du <b>angefangen</b> hast. Unter „Promille anzeigen für“ wählst du, für welchen Moment der Wert oben gilt: „Jetzt“ läuft live mit der Uhr mit, „Andere Uhrzeit“ zeigt den Wert zu einem beliebigen Zeitpunkt, zum Beispiel morgen früh.</p></div>
     <div class="grp"><h3>So wird gerechnet</h3><p>Pro Getränk: Menge × Alkoholgehalt × 0,789 g/ml ergibt die Gramm reinen Alkohols. Bei einem Mischgetränk zählt nur der Anteil des alkoholischen Getränks. Davon wird das Resorptionsdefizit abgezogen. Der Rest verteilt sich im Körperwasser: bei Watson BAK = 0,8 × A ÷ (1,055 × Körperwasser), bei Widmark und Seidl BAK = A ÷ (r × Gewicht).</p></div>
     <div class="grp"><h3>Zeitverlauf</h3><p>Jedes Getränk geht während der Trinkdauer plus der Aufnahmezeit gleichmässig ins Blut, gleichzeitig baut die Leber ab: ab etwa 0,5 ‰ eine feste Menge pro Stunde, bei kleinen Werten langsamer. Die Kurve wird Minute für Minute berechnet.</p></div>
@@ -657,8 +656,10 @@ function draw(){
   let s='';
   const st=ymax>2.4?1:ymax>1.2?0.5:ymax>0.6?0.2:0.1;
   for(let v=0;v<=ymax+1e-9;v+=st)s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#ffffff22"/><text x="${pl-6}" y="${y(v)+4}" fill="#f1cfdc" font-size="12" text-anchor="end">${st<1?f1(v):v.toFixed(0)}</text>`;
-  const hs=T0>1200?240:T0>600?120:60,d0=new Date(R.t0*MIN),tod=d0.getHours()*60+d0.getMinutes(),first=Math.ceil(tod/hs)*hs-tod;
-  for(let t=first;t<=T0;t+=hs)if(x(t)>pl+16&&x(t)<W-pr-16)s+=`<text x="${x(t)}" y="${H-8}" fill="#f1cfdc" font-size="12" text-anchor="middle">${hmOf((R.t0+t)*MIN)}</text>`;
+  // Zeitachse: Abstand so wählen, dass zwischen zwei Uhrzeiten mindestens ~64 px Platz ist
+  const pxMin=(W-pl-pr)/T0,hs=[30,60,120,180,240,360,480,720].find(h=>h*pxMin>=64)||720;
+  const d0=new Date(R.t0*MIN),tod=d0.getHours()*60+d0.getMinutes(),first=Math.ceil(tod/hs)*hs-tod;
+  for(let t=first;t<=T0;t+=hs)if(x(t)>pl+18&&x(t)<W-pr-18)s+=`<line x1="${x(t)}" x2="${x(t)}" y1="${y(0)}" y2="${y(0)+4}" stroke="#ffffff55"/><text x="${x(t)}" y="${H-8}" fill="#f1cfdc" font-size="12" text-anchor="middle">${hmOf((R.t0+t)*MIN)}</text>`;
   const step=Math.max(1,Math.floor(T0/400));let p=`M${x(0)},${y(0)}`;
   for(let t=0;t<=Math.min(R.end,R.c.length-1);t+=step)p+=`L${x(t).toFixed(1)},${y(R.c[t]).toFixed(1)}`;
   p+=`L${x(R.end)},${y(0)}`;
@@ -746,7 +747,7 @@ function renderList(){
     :`<div><label>Vol. %</label><input data-k="a" type="number" min="0" max="96" step="0.1" inputmode="decimal" value="${+d.a}"></div>`}
     <div><label>Trinkdauer min</label><input data-k="d" type="number" min="0" max="600" step="5" inputmode="numeric" value="${+d.d}"></div></div>`:''}
   </div>`}).join(''):'<p class="empty">Noch nichts eingetragen. Tippe oben auf ein Getränk.</p>';
-  $('sharenote').textContent=ME?(ME.share?'Teilen ist an: Neue Getränke sehen die anderen in „Gruppe“.':'Teilen ist aus: Deine Getränke bleiben privat.'):''}
+  $('sharenote').textContent=ME?(ME.share?'Du teilst: Neue Getränke sehen die anderen in „Gruppe“.':'Du teilst nicht: Deine Getränke bleiben privat.'):''}
 const renderAll=()=>{renderTabs();renderList();sync()};
 const findD=id=>D.find(d=>d.id===id);
 const pushDrink=debounce(d=>{if(ME&&!String(d.id).startsWith('tmp'))API('PUT','/api/drinks/'+encodeURIComponent(d.id),d).catch(e=>toast(e.message));else saveLocal()},500);
@@ -795,9 +796,13 @@ $('delacc').addEventListener('click',async()=>{if(!confirm('Profil und alle Getr
 
 $('sharebtn').addEventListener('click',async()=>{if(!ME)return;ME.share=!ME.share;paintShare();sync();renderList();
   try{await API('PUT','/api/me',{share:ME.share})}catch(e){toast(e.message)}
-  toast(ME.share?'Teilen ist an – neue Getränke sehen die anderen':'Teilen ist aus – neue Getränke bleiben privat')});
+  toast(ME.share?'Du teilst jetzt – neue Getränke sehen die anderen':'Du teilst nicht mehr – neue Getränke bleiben privat')});
 function paintShare(){$('sharebtn').hidden=!ME;$('loginbtn').hidden=!!ME;if(!ME)return;
-  $('sharebtn').setAttribute('aria-pressed',!!ME.share);$('sharetx').textContent=ME.share?'an':'aus'}
+  // Der Knopf zeigt, was ein Tippen bewirkt (nicht den aktuellen Zustand)
+  const b=$('sharebtn');
+  b.innerHTML=ME.share?I_LOCK+'<span class="lt">Nicht mehr teilen</span><span class="st">Privat</span>':I_SHARE+'<span>Teilen</span>';
+  b.title=ME.share?'Du teilst gerade. Tippen, damit neue Getränke privat bleiben.':'Du teilst gerade nicht. Tippen, damit die anderen deine neuen Getränke sehen.';
+  b.setAttribute('aria-label',ME.share?'Nicht mehr teilen':'Teilen')}
 
 async function loadMe(){
   try{
@@ -846,7 +851,7 @@ function renderGroup(){
   ppl.sort((a,b)=>b.cur-a.cur||b.day.length-a.day.length);
   const mx=Math.max(1,...ppl.map(p=>p.cur));
   $('gupd').textContent='Stand '+hmOf(q)+' Uhr · aktualisiert sich selbst';
-  if(!ME.share&&!ppl.some(p=>p.me))$('gmsg').innerHTML='<p class="note" style="margin-bottom:14px">Du teilst gerade nicht. Schalte oben „Teilen“ ein, damit die anderen deine neuen Getränke sehen.</p>';
+  if(!ME.share&&!ppl.some(p=>p.me))$('gmsg').innerHTML='<p class="note" style="margin-bottom:14px">Du teilst gerade nicht. Tippe oben auf „Teilen“, damit die anderen deine neuen Getränke sehen.</p>';
   $('grank').innerHTML=ppl.length?ppl.map(p=>{const last=p.day[p.day.length-1];return`<div class="pr${p.me?' me':''}">
     <span class="av">${initial(p.name)}</span>
     <div><b>${esc(p.name)}${p.me?' (du)':''}</b><small>${p.day.length?`${p.day.length} ${p.day.length===1?'Getränk':'Getränke'} in 24 h · zuletzt ${esc(last.n)} um ${hmOf(last.t)}`:(p.share?'Noch nichts getrunken':'Teilt gerade nicht')}</small>

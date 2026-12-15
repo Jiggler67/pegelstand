@@ -329,7 +329,7 @@ route('POST', '/api/register', async (req, res, b) => {
   if (findByName(name)) return fail(res, 409, 'Diesen Namen gibt es schon. Wähle „Ich habe schon ein Profil“.');
   const u = {
     id: uid(), name, pw: hashPw(b.password), profile: cleanProfile(b.profile), settings: cleanSettings(b.settings),
-    share: false, created: Date.now(), seen: Date.now(), tv: 1
+    share: true, created: Date.now(), seen: Date.now(), tv: 1   // neue Profile teilen zuerst
   };
   DB.users.set(u.id, u); save('user', u);
   // Getränke, die vorher ohne Profil im Browser eingetragen wurden, übernehmen (privat)

@@ -157,8 +157,9 @@ bei jedem Speichern die Seite neu starten.
 2. Alle wählen **„Neu hier“**, Name und Passwort (mind. 4 Zeichen). Damit kommen sie auch auf
    einem anderen Handy wieder in ihr Profil.
 3. **Teilen-Knopf** oben (Personen-Symbol):
-   - gelb **„an“**: neue Getränke sehen die anderen unter **Gruppe**
-   - **„aus“**: neue Getränke bleiben privat
+   - Neue Profile **teilen von Anfang an**: neue Getränke sehen die anderen unter **Gruppe**.
+   - Der Knopf zeigt immer, was ein Tippen bewirkt: **„Nicht mehr teilen“** (Schloss) → ab jetzt privat,
+     **„Teilen“** (Personen) → ab jetzt wieder geteilt.
    - Bei jedem Getränk mit dem Personen-/Schloss-Knopf nachträglich umstellen, mit **×** löschen.
 4. **Wie eine App:** Seite öffnen → **Teilen** (iPhone/Safari) bzw. **⋮** (Android/Chrome) →
    **„Zum Home-Bildschirm“**.
