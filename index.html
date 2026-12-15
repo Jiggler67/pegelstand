@@ -284,9 +284,9 @@ input[type=range]{width:100%;height:32px;accent-color:var(--wr)}
     <div class="grp">
       <label for="model">Berechnungsmodell</label>
       <select id="model" style="margin-bottom:8px">
-        <option value="watson">Watson (Körperwasser, genauer)</option>
+        <option value="widmark">Widmark (Standard, wie in der Rechtsmedizin)</option>
+        <option value="watson">Watson (Körperwasser, eher tiefe Werte)</option>
         <option value="seidl">Seidl (Grösse &amp; Gewicht)</option>
-        <option value="widmark">Widmark klassisch</option>
         <option value="manual">Eigener r-Faktor</option>
       </select>
       <p class="note" id="rinfo"></p>
@@ -395,7 +395,7 @@ const vol=ml=>(ml>=100?String(+(ml/100).toFixed(2))+' dl':String(+(ml/10).toFixe
 
 const mk=(n,t)=>{const x=byName(n);return{n:x.n,ml:x.ml,a:x.a,t,d:x.ml<=50?1:x.ml>=700?120:25}};
 const sample=()=>{const n=nowMin();return[mk('Grosses',hm(n-120)),mk('Mittleres Glas',hm(n-85)),mk('Shot',hm(n-55)),mk('Stange',hm(n-40))]};
-const SET={model:'watson',rman:0.7,food:'snack',def:15,ta:60,beta:0.15,limit:0.5};
+const SET={model:'widmark',rman:0.7,food:'snack',def:15,ta:60,beta:0.15,limit:0.5,v:2};
 const fresh=()=>Object.assign({sex:'m',age:18,h:178,w:72,qmode:'now',qtime:hm(nowMin()),cat:'bier',drinks:sample(),sample:true},SET);
 let S;
 try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY)||'null')||{})}catch(e){S=fresh()}
@@ -404,6 +404,8 @@ if(window.claude?.hot?.data?.drinks)S=Object.assign(fresh(),window.claude.hot.da
 S.drinks=(S.drinks||[]).map(d=>d.n?d:Object.assign({},d,{n:d.p===15?'Eigenes Getränk':(OLD[d.p]||'Eigenes Getränk')}));
 S.drinks.forEach(d=>{if(d.n==='Shot, Tequila, Wodka')d.n='Shot'});
 if(!CAT.some(c=>c[0]===S.cat))S.cat='sonst';
+// einmalig: alter Standard Watson → Widmark
+if(S.v!==2){if(S.model==='watson')S.model='widmark';S.v=2}
 window.claude?.hot?.snapshot?.(()=>S);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const look=d=>d.mix?{ic:'long',col:'#6b3a1f'}:byName(d.n)||{ic:'own',col:'#b9a6ae'};

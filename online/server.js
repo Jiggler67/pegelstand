@@ -86,6 +86,11 @@ async function initStore() {
   if (DB.config.regOpen === undefined) DB.config.regOpen = true;
   if (DB.config.notice === undefined) DB.config.notice = '';
   save('config', DB.config);
+  // Einmalige Umstellung: Profile mit dem alten Standard "Watson" rechnen neu mit Widmark
+  for (const u of DB.users.values()) if (!u.settings || u.settings.v !== 2) {
+    u.settings = { ...(u.settings || {}), model: (!u.settings || u.settings.model === 'watson') ? 'widmark' : u.settings.model, v: 2 };
+    save('user', u);
+  }
   await bootstrapAdmin();
 }
 
@@ -194,7 +199,8 @@ function checkPw(pw, stored) {
 }
 
 const DEF_PROFILE = { sex: 'm', age: 25, h: 175, w: 70 };
-const DEF_SETTINGS = { model: 'watson', rman: 0.7, food: 'snack', def: 15, ta: 60, beta: 0.15, limit: 0.5 };
+// Standard: Widmark (wie in der Rechtsmedizin üblich; liegt näher an Messungen und eher etwas zu hoch als zu tief)
+const DEF_SETTINGS = { model: 'widmark', rman: 0.7, food: 'snack', def: 15, ta: 60, beta: 0.15, limit: 0.5, v: 2 };
 function cleanProfile(p = {}, base = DEF_PROFILE) {
   return {
     sex: p.sex === 'f' ? 'f' : p.sex === 'm' ? 'm' : base.sex,
@@ -211,7 +217,8 @@ function cleanSettings(s = {}, base = DEF_SETTINGS) {
     def: Math.round(num(s.def, 0, 35, base.def)),
     ta: Math.round(num(s.ta, 15, 150, base.ta)),
     beta: num(s.beta, 0.08, 0.25, base.beta),
-    limit: num(s.limit, 0, 3, base.limit)
+    limit: num(s.limit, 0, 3, base.limit),
+    v: 2
   };
 }
 function cleanDrink(b = {}, base = {}) {

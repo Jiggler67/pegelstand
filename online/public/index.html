@@ -444,9 +444,9 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
     <div class="grp">
       <label for="model">Berechnungsmodell</label>
       <select id="model" style="margin-bottom:8px">
-        <option value="watson">Watson (Körperwasser, genauer)</option>
+        <option value="widmark">Widmark (Standard, wie in der Rechtsmedizin)</option>
+        <option value="watson">Watson (Körperwasser, eher tiefe Werte)</option>
         <option value="seidl">Seidl (Grösse &amp; Gewicht)</option>
-        <option value="widmark">Widmark klassisch</option>
         <option value="manual">Eigener r-Faktor</option>
       </select>
       <p class="note" id="rinfo"></p>
@@ -543,7 +543,7 @@ const LV=[
 ];
 const LIMS=[0,0.1,0.5,0.8];
 const DEF_P={sex:'m',age:25,h:175,w:70};
-const DEF_S={model:'watson',rman:0.7,food:'snack',def:15,ta:60,beta:0.15,limit:0.5};
+const DEF_S={model:'widmark',rman:0.7,food:'snack',def:15,ta:60,beta:0.15,limit:0.5,v:2};
 const MIN=60000,HOUR=3600000,DAY=86400000,KM=0.05;
 
 /* ================= Helfer ================= */
@@ -616,6 +616,8 @@ function sim(drinks,k,beta,ta,def,limit,q){
     eps.forEach((e,j)=>e.e=j+1<eps.length?eps[j+1].s:end);
     const pick=eps.find(e=>qo>=e.s&&qo<e.e)||eps.find(e=>e.s>qo)||eps[eps.length-1];
     return sim(pick.ids.map(i=>drinks[i]),k,beta,ta,def,limit,q)}
+  // Ein Abend, der schon seit über 6 Stunden vorbei ist, wird nicht mehr angezeigt
+  if(qo>end+6*60)return null;
   let la=-1;for(let t=end;t>=0;t--)if(c[t]>limit+1e-9){la=t;break}
   return{c,t0,end,pk,pki,lim:la+1,qo,cur:qo>=0&&qo<=end?c[qo]:0,ds:ds.map(d=>d.m-t0)}}
 // Getränke der letzten 40 h und geplante bis 12 h im Voraus (sim zeigt davon nur die aktuelle Runde)
@@ -830,7 +832,8 @@ async function loadMe(){
     ME=r.user;D=r.drinks;P={...DEF_P,...ME.profile};T={...DEF_S,...ME.settings};
     showNotice(r.notice);
   }catch(e){
-    ME=null;P={...DEF_P,...(local.profile||{})};T={...DEF_S,...(local.settings||{})};D=Array.isArray(local.drinks)?local.drinks.filter(d=>d&&d.t):[];
+    ME=null;P={...DEF_P,...(local.profile||{})};T={...DEF_S,...(local.settings||{})};
+    if(T.v!==2){if(T.model==='watson')T.model='widmark';T.v=2}D=Array.isArray(local.drinks)?local.drinks.filter(d=>d&&d.t):[];
     if(e.status!==401)toast('Server nicht erreichbar – du arbeitest gerade ohne Profil.');
     API('GET','/api/config').then(c=>showNotice(c.notice)).catch(()=>{});
   }
