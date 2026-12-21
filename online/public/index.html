@@ -500,7 +500,6 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
     <div id="gmsg"></div>
     <section class="sbox" id="gchartbox" hidden>
       <h3>Alle im Verlauf</h3>
-      <p class="note" style="margin:-6px 0 6px">Tippe auf einen Namen, um nur diese Person hervorzuheben.</p>
       <svg id="gchart" role="img" aria-label="Promille-Verlauf aller Personen"></svg>
       <div class="glg" id="glg"></div>
     </section>
@@ -591,7 +590,6 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
     <div class="grp" id="acc">
       <h3 id="accname">Profil</h3>
       <div id="acc-in" hidden>
-        <p class="note">Angemeldet. Dein Profil ist auf jedem Gerät verfügbar.</p>
         <div class="picbox">
           <span class="av big" id="picprev"></span>
           <div><b style="display:block;margin-bottom:6px">Profilbild</b>
@@ -772,7 +770,7 @@ function factor(p,s){
   r=Math.max(0.3,r);return{k:1/(r*W),info:`Verteilungsfaktor r = ${f2(r)}`}}
 
 // Minuten-genaue Simulation. drinks: {t(ms),ml,a,d}; q: Abfragezeit (ms)
-function sim(drinks,k,beta,ta,def,limit,q){
+function sim(drinks,k,beta,ta,def,limit,q,whole){
   const ds=drinks.map(d=>({m:Math.floor(d.t/MIN),g:gr(d),d:Math.max(0,+d.d||0)})).filter(d=>d.g>0);
   if(!ds.length)return null;
   const t0=Math.min(...ds.map(d=>d.m)),last=Math.max(...ds.map(d=>d.m));
@@ -791,12 +789,12 @@ function sim(drinks,k,beta,ta,def,limit,q){
   const idx=drinks.map((d,i)=>({i,s:Math.floor(d.t/MIN)-t0,L:Math.max(1,(+d.d||0)+ta)})).sort((a,b)=>a.s-b.s);
   const eps=[];let absEnd=-1;
   idx.forEach(o=>{if(!eps.length||(o.s>=absEnd&&(o.s===0||c[o.s-1]<0.01)))eps.push({s:o.s,ids:[]});eps[eps.length-1].ids.push(o.i);absEnd=Math.max(absEnd,o.s+o.L)});
-  if(eps.length>1){
+  if(eps.length>1&&!whole){
     eps.forEach((e,j)=>e.e=j+1<eps.length?eps[j+1].s:end);
     const pick=eps.find(e=>qo>=e.s&&qo<e.e)||eps.find(e=>e.s>qo)||eps[eps.length-1];
     return sim(pick.ids.map(i=>drinks[i]),k,beta,ta,def,limit,q)}
   // Ein Abend, der schon seit über 6 Stunden vorbei ist, wird nicht mehr angezeigt
-  if(qo>end+6*60)return null;
+  if(!whole&&qo>end+6*60)return null;
   let la=-1;for(let t=end;t>=0;t--)if(c[t]>limit+1e-9){la=t;break}
   return{c,t0,end,pk,pki,lim:la+1,qo,cur:qo>=0&&qo<=end?c[qo]:0,ds:ds.map(d=>d.m-t0)}}
 // Getränke der letzten 40 h und geplante bis 12 h im Voraus (sim zeigt davon nur die aktuelle Runde)
@@ -959,8 +957,7 @@ function renderList(){
     ${d.mix?`<div><label>Anteil Alkohol %</label><input data-k="msh" type="number" min="1" max="100" step="5" inputmode="numeric" value="${+d.mix.sh}"></div>
     <div><label>Vol. % Alkohol</label><input data-k="ma" type="number" min="0" max="96" step="0.1" inputmode="decimal" value="${+d.mix.a}"></div>`
     :`<div><label>Vol. %</label><input data-k="a" type="number" min="0" max="96" step="0.1" inputmode="decimal" value="${+d.a}"></div>`}
-    <div><label>Trinkdauer min</label><input data-k="d" type="number" min="0" max="600" step="5" inputmode="numeric" value="${+d.d}"></div>
-    ${ME&&!ME.admin?'<p class="note full" style="margin:0">Etwas vergessen? Hier das Datum und oben die Uhrzeit ändern. Was älter als 12 Stunden ist, sieht die Gruppe erst, wenn der Admin es bestätigt hat.</p>':''}</div>`:''}
+    <div><label>Trinkdauer min</label><input data-k="d" type="number" min="0" max="600" step="5" inputmode="numeric" value="${+d.d}"></div></div>`:''}
   </div>`}).join(''):'<p class="empty">Noch nichts eingetragen. Tippe oben auf ein Getränk.</p>';
   $('sharenote').textContent=ME?(ME.share?'Du teilst: Neue Getränke sehen die anderen in „Gruppe“.':'Du teilst nicht: Deine Getränke bleiben privat.'):''}
 const renderAll=()=>{renderTabs();renderList();sync()};
@@ -1217,7 +1214,7 @@ const catOf=d=>d.mix?'sonst':(byName(d.n)?.c||(['bier','wein'].includes(d.cat)?d
 const CATS=[['bier','Bier',BEER],['wein','Wein',WINE],['sonst','Schnaps & Co.','#6fb7c9']];
 function analyze(list,k,beta,ta,def,limit){
   const g=list.reduce((s,d)=>s+gr(d),0);
-  const ev=sessions(list).map(s=>{const r=sim(s,k,beta,ta,def,limit,0);let over=0;if(r)for(let t=0;t<=r.end;t++)if(r.c[t]>=0.5)over++;
+  const ev=sessions(list).map(s=>{const r=sim(s,k,beta,ta,def,limit,0,true);let over=0;if(r)for(let t=0;t<=r.end;t++)if(r.c[t]>=0.5)over++;
     return{t:s[0].t,end:s[s.length-1].t,n:s.length,g:s.reduce((a,d)=>a+gr(d),0),pk:r?r.pk:0,over}});
   const byN={};list.forEach(d=>byN[d.n]=(byN[d.n]||0)+1);
   const top=Object.entries(byN).sort((a,b)=>b[1]-a[1]);
@@ -1244,7 +1241,7 @@ function buckets(period,Rg,list){
 // Höchster Pegel pro Abschnitt (eine Person). Bei Stunden Minute für Minute, sonst der Spitzenwert des Abends.
 function peaks(list,k,beta,ta,def,limit,B){
   const v=Array(B.n).fill(0);
-  sessions(list).forEach(s=>{const r=sim(s,k,beta,ta,def,limit,0);if(!r)return;
+  sessions(list).forEach(s=>{const r=sim(s,k,beta,ta,def,limit,0,true);if(!r)return;
     if(B.hour){for(let i=0;i<=r.end;i++){const j=B.idx((r.t0+i)*MIN);if(j>=0&&j<B.n&&r.c[i]>v[j])v[j]=r.c[i]}}
     else{const j=B.idx(s[0].t);if(j>=0&&j<B.n&&r.pk>v[j])v[j]=r.pk}});
   return v}
@@ -1276,7 +1273,6 @@ function renderSecs(el,head,secs,key,foot){
   secs=secs.filter(Boolean).map((s,i)=>({...s,o:ord.indexOf(s.id)<0?100+i:ord.indexOf(s.id)})).sort((a,b)=>a.o-b.o);
   el.dataset.key=key;el.dataset.ids=secs.map(s=>s.id).join(',');
   el.innerHTML=head+`<div class="sorder"><button type="button" class="sortbtn${V.sort?' on':''}" data-sort>${V.sort?'✓ Fertig':'↕ Reihenfolge ändern'}</button></div>`
-    +(V.sort?'<p class="note" style="margin:-4px 0 10px">Mit ▲ ▼ verschiebst du die Bereiche. Das bleibt auf diesem Gerät gespeichert.</p>':'')
     +secs.map((s,i)=>`<section class="sbox${s.plain?' plain':''}${V.sort?' sorting':''}" data-sec="${s.id}"><div class="sbh"><h3>${s.h}</h3>${V.sort?`<span class="mv"><button type="button" data-mv="-1"${i?'':' disabled'} aria-label="${s.h} nach oben">▲</button><button type="button" data-mv="1"${i<secs.length-1?'':' disabled'} aria-label="${s.h} nach unten">▼</button></span>`:''}</div>${V.sort?'':(s.sub?`<p class="note" style="margin:-6px 0 12px">${s.sub}</p>`:'')+s.body}</section>`).join('')
     +(V.sort?'':foot)}
 $('sbody').addEventListener('click',e=>{
@@ -1304,11 +1300,10 @@ function personSecs(list,pf,per,Rg,me){
       ${tile(ne,ne===1?'Abend':'Abende',0,`Ø ${flT(A.g/FL/ne)} pro Abend`)}
       ${tile(f2(best.pk)+' ‰','Höchster Wert',0,LV[lvIdx(best.pk)][2])}
       ${per===1?tile(A.days,A.days===1?'Tag mit Alkohol':'Tage mit Alkohol',0,''):tile(dry,dry===1?'Tag ohne Alkohol':'Tage ohne Alkohol',0,`von ${span} Tagen`)}
-      ${tile(over?dur(over):'0 min','über 0,5 ‰',0,'so lange nicht fahrtüchtig')}
       ${tile(Math.round(A.g*7)+' kcal','nur vom Alkohol',0,`≈ ${nf(A.g*7/280)} Cervelats`)}
     </div>`},
-    {id:'verlauf',h:'Verlauf',sub:`${B.t}: höchster Pegel`,body:cols(pk,B.l,v=>f2(v)+' ‰')},
-    {id:'mix',h:'Was getrunken wird',sub:'Anteil am getrunkenen Alkohol',body:mixBlock(A)+topBlock(A)},
+    {id:'verlauf',h:'Verlauf',sub:'Höchster Pegel',body:cols(pk,B.l,v=>f2(v)+' ‰')},
+    {id:'mix',h:'Was getrunken wird',sub:'',body:mixBlock(A)+topBlock(A)},
     {id:'wann',h:'Wann getrunken wird',sub:'In Flaschen Bier',body:whenBlock(A)},
     {id:'abende',h:me?'Deine Abende':'Abende',body:`<div class="evl">${[...A.ev].reverse().slice(0,30).map(e=>{const i=lvIdx(e.pk);return`<div class="ev" style="--c:${LVC[i]}">
       <b>${dateS(e.t-NIGHT)}</b><div class="pk">${f2(e.pk)} ‰<small>${LV[i][2]}</small></div>
@@ -1323,7 +1318,7 @@ async function renderStats(){
   const list=D.filter(d=>d.t>=since&&d.t<Rg.until);
   if(!list.length){el.innerHTML=hero(Rg,per,[],'')+`<div class="sbox"><p style="margin:0">${Rg.empty} hast du nichts eingetragen.</p></div>`;return}
   const r=personSecs(list,{k:factor(P,T).k,beta:T.beta,ta:T.ta,def:T.def,limit:T.limit,goal:T.goal},per,Rg,true);
-  renderSecs(el,hero(Rg,per,list,r.sum),r.secs,'me',STD_NOTE+'<p class="note">Deine eigene Statistik zählt auch private Getränke.</p>')}
+  renderSecs(el,hero(Rg,per,list,r.sum),r.secs,'me','')}
 
 async function renderGroupStats(el,per,Rg,tok){const since=Rg.since;
   if(!ME)return needLogin(el);
@@ -1338,10 +1333,10 @@ async function renderGroupStats(el,per,Rg,tok){const since=Rg.since;
   if(V.person){const p=allp.find(x=>x.id===V.person);
     if(p){const r=personSecs(p.list,{k:p.k,beta:p.beta,ta:p.ta,def:p.def,limit:p.limit},per,Rg,false);
       const head=`<button type="button" class="back" data-back>‹ Zurück zur Gruppe</button><div class="phead"><span class="av big">${avatar(p.name,p.pic)}</span><b>${pnm(p)}</b></div>`+hero(Rg,per,p.list,r.sum);
-      return renderSecs(el,head,r.secs,'me',STD_NOTE+`<p class="note">Hier zählen nur die Getränke, die ${esc(p.name)} geteilt hat.</p>`)}
+      return renderSecs(el,head,r.secs,'me','')}
     V.person=null}
   const ex=getExcl();
-  const who=`<div class="whobox"><p class="note">Wer zählt mit? Antippen = raus, nochmals antippen = wieder drin.</p><div class="who">${allp.map(p=>{const off=ex.includes(p.id);
+  const who=`<div class="whobox"><div class="who">${allp.map(p=>{const off=ex.includes(p.id);
     return`<button type="button" class="wh${off?' off':''}" data-excl="${esc(p.id)}" aria-pressed="${!off}"><span class="av sm">${avatar(p.name,p.pic)}</span>${pnm(p)}</button>`}).join('')}</div></div>`;
   const ppl=allp.filter(p=>!ex.includes(p.id)).map(p=>({...p,A:analyze(p.list,p.k,p.beta,p.ta,p.def,p.limit)}));
   if(!ppl.length){el.innerHTML=who+hero(Rg,per,[],'')+'<div class="sbox"><p style="margin:0">Niemand ausgewählt. Tippe oben auf einen Namen.</p></div>';return}
@@ -1370,20 +1365,20 @@ async function renderGroupStats(el,per,Rg,tok){const since=Rg.since;
   const pp=[...ppl].sort((a,b)=>b.A.g-a.A.g),mx=Math.max(1e-9,...pp.map(p=>p.A.g));
   const secs=[
     {id:'ueberblick',h:'Überblick',plain:1,body:`<div class="tiles">
-      ${tile(ppl.length,ppl.length===1?'Person':'Personen',1,'zählen mit')}
+      ${tile(ppl.length,ppl.length===1?'Person':'Personen',1,'')}
       ${tile(nf(A.g/FL),'Flaschen Bier',0,`Ø ${flT(A.g/FL/ppl.length)} pro Person`)}
       ${tile(A.top[0]?esc(A.top[0][0]):'–','Beliebtestes Getränk',0,A.top[0]?A.top[0][1]+'×':'')}
-      ${tile(A.wd.some(v=>v>0)?WD[[1,2,3,4,5,6,0][A.wd.indexOf(Math.max(...A.wd))]]:'–','Lieblingstag',0,'da wird am meisten getrunken')}
+      ${tile(A.wd.some(v=>v>0)?WD[[1,2,3,4,5,6,0][A.wd.indexOf(Math.max(...A.wd))]]:'–','Lieblingstag',0,'')}
     </div>`},
-    aw.length?{id:'auszeichnungen',h:'🏅 Auszeichnungen',sub:'Wer hat am meisten?',body:`<div class="aw">${aw.map(([e,t,n,s,c])=>`<div class="awc" style="--c:${c}"><i>${e}</i><span>${t}</span><b>${n}</b><small>${s}</small></div>`).join('')}</div>`}:null,
-    {id:'personen',h:'Pro Person',sub:'Antippen, um die ganze Statistik dieser Person zu sehen',body:`<div class="hbx">${pp.map(p=>`<button type="button" class="hr hrb" data-person="${esc(p.id)}">
+    aw.length?{id:'auszeichnungen',h:'🏅 Auszeichnungen',body:`<div class="aw">${aw.map(([e,t,n,s,c])=>`<div class="awc" style="--c:${c}"><i>${e}</i><span>${t}</span><b>${n}</b><small>${s}</small></div>`).join('')}</div>`}:null,
+    {id:'personen',h:'Pro Person',body:`<div class="hbx">${pp.map(p=>`<button type="button" class="hr hrb" data-person="${esc(p.id)}">
       <div class="ht"><span><span class="av sm">${avatar(p.name,p.pic)}</span>${pnm(p)}</span><b>${flT(p.A.g/FL)} ›</b></div>
       <div class="bar"><i style="width:${(p.A.g/mx*100).toFixed(1)}%"></i></div>
       <small class="hs">${p.A.ev.length} ${p.A.ev.length===1?'Abend':'Abende'} · höchster Wert ${f2(Math.max(0,...p.A.ev.map(e=>e.pk)))} ‰</small></button>`).join('')}</div>`},
-    {id:'verlauf',h:'Verlauf',sub:`${B.t}: durchschnittlicher Pegel (Mittel der höchsten Werte aller, die getrunken haben)`,body:cols(avg,B.l,v=>f2(v)+' ‰')},
-    {id:'mix',h:'Was getrunken wird',sub:'Anteil am getrunkenen Alkohol',body:mixBlock(A)+topBlock(A)},
+    {id:'verlauf',h:'Verlauf',sub:'Durchschnittlicher Pegel',body:cols(avg,B.l,v=>f2(v)+' ‰')},
+    {id:'mix',h:'Was getrunken wird',sub:'',body:mixBlock(A)+topBlock(A)},
     {id:'wann',h:'Wann getrunken wird',sub:'In Flaschen Bier',body:whenBlock(A)}];
-  renderSecs(el,who+hero(Rg,per,all,`<b>${ppl.length} ${ppl.length===1?'Person':'Personen'}</b> zusammen: etwa <b>${flT(A.g/FL)} Bier</b>`),secs,'group',STD_NOTE+'<p class="note">Hier zählen nur geteilte Getränke.</p>')}
+  renderSecs(el,who+hero(Rg,per,all,`<b>${ppl.length} ${ppl.length===1?'Person':'Personen'}</b> zusammen: etwa <b>${flT(A.g/FL)} Bier</b>`),secs,'group','')}
 
 /* ================= Verwaltung (nur Admin) ================= */
 let ADM=null;
@@ -1399,7 +1394,6 @@ function renderAdmin(){
   const active=ADM.users.filter(u=>u.drinks.some(d=>d.t>=q-DAY)).length;
   const pend=ADM.users.flatMap(u=>u.drinks.filter(d=>d.pending).map(d=>({u,d}))).sort((a,b)=>a.d.t-b.d.t);
   $('apend').innerHTML=pend.length?`<div class="card pendc"><h3>Nachträge bestätigen <span class="tag on">${pend.length}</span></h3>
-    <p class="note" style="margin-top:-6px">Diese Getränke wurden später nachgetragen. Erst wenn du sie bestätigst, sieht sie die Gruppe.</p>
     ${pend.map(({u,d})=>`<div class="pq" data-d="${esc(d.id)}"><div><b>${esc(u.name)}</b>: ${esc(d.n)} <small>${vol(d.ml)}</small><small style="display:block">${esc(dateS(d.t))} um ${hmOf(d.t)} · ${d.shared?'geteilt':'privat'}</small></div>
       <button type="button" class="btn sm wr" data-pa="ok">Bestätigen</button><button type="button" class="btn sm danger" data-pa="no">Ablehnen</button></div>`).join('')}
     ${pend.length>1?'<div class="btns" style="margin-top:10px"><button type="button" class="btn sm" data-pa="all">Alle bestätigen</button></div>':''}</div>`:'';
