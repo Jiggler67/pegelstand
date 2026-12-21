@@ -705,6 +705,9 @@ const dateTx=ms=>{const d=new Date(ms);return WD[d.getDay()]+', '+d.getDate()+'.
 const dur=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;return h?(h+' h'+(r?' '+r+' min':'')):r+' min'};
 const vol=ml=>(ml>=100?String(+(ml/100).toFixed(2))+' dl':String(+(ml/10).toFixed(1))+' cl').replace('.',',');
 const gr=d=>Math.max(0,+d.ml)*Math.max(0,+d.a)/100*0.789;
+// Einheit der Statistik: 1 Flasche Bier = 3,3 dl mit 4,8 % ≈ 12,5 g reiner Alkohol
+const FL=330*0.048*0.789,fl=d=>gr(d)/FL;
+const flT=v=>{const s=v>=10?String(Math.round(v)):(Math.round(v*10)/10).toFixed(1).replace('.',',').replace(',0','');return s+(s==='1'?' Flasche':' Flaschen')};
 const initial=n=>esc((n||'?').trim().charAt(0).toUpperCase());
 // Inhalt eines runden Profilbilds: Foto, Emoji oder Anfangsbuchstabe
 const avatar=(name,pic)=>pic&&/^data:image\//.test(pic)?`<img src="${esc(pic)}" alt="">`:pic?`<span class="emo">${esc(pic)}</span>`:initial(name);
@@ -786,7 +789,7 @@ function calc(){
   $('qlabel').textContent=V.qmode==='at'?'um '+when(q)+' Uhr':'jetzt ('+hmOf(q)+' Uhr)';
   const rec=recent(D,q),day=D.filter(d=>d.t>=Date.now()-DAY);
   const total=day.reduce((s,d)=>s+gr(d),0);
-  $('gram').textContent=f1(total)+' g';$('gramt').textContent=`Reiner Alkohol in 24 h · ${day.length} ${day.length===1?'Getränk':'Getränke'}`;
+  $('gram').textContent=f1(total)+' g';$('gramt').textContent=`Reiner Alkohol in 24 h · ≈ ${flT(total/FL)} Bier`;
   day.forEach(d=>{const el=document.querySelector(`[data-g="${d.id}"]`);if(el)el.textContent=info(d,F.k)});
   R=sim(rec,F.k,T.beta,T.ta,T.def,T.limit,q);
   show(R?R.cur:0,R);draw();personal(F.k,q,rec)}
@@ -1191,36 +1194,36 @@ function analyze(list,k,beta,ta,def,limit){
     return{t:s[0].t,end:s[s.length-1].t,n:s.length,g:s.reduce((a,d)=>a+gr(d),0),pk:r?r.pk:0,over}});
   const byN={};list.forEach(d=>byN[d.n]=(byN[d.n]||0)+1);
   const top=Object.entries(byN).sort((a,b)=>b[1]-a[1]);
-  const cat={bier:0,wein:0,sonst:0};list.forEach(d=>cat[catOf(d)]++);
-  const hours=Array(24).fill(0);list.forEach(d=>hours[new Date(d.t).getHours()]++);
+  const cat={bier:0,wein:0,sonst:0};list.forEach(d=>cat[catOf(d)]+=fl(d));
+  const hours=Array(24).fill(0);list.forEach(d=>hours[new Date(d.t).getHours()]+=fl(d));
   const hrs=[...hours.slice(12),...hours.slice(0,12)],hl=[...Array(24)].map((_,i)=>pad((i+12)%24));
-  const wd=Array(7).fill(0);list.forEach(d=>wd[(new Date(d.t-NIGHT).getDay()+6)%7]++);
+  const wd=Array(7).fill(0);list.forEach(d=>wd[(new Date(d.t-NIGHT).getDay()+6)%7]+=fl(d));
   const days=new Set(list.map(d=>dayKey(d.t-NIGHT))).size;
   return{n:list.length,g,ev,top,cat,hrs,hl,wd,days,start:median(ev.map(e=>tod(e.t))),stop:median(ev.map(e=>tod(e.end)))}}
 // Verlauf: Stunden (24 h), Tage (7/30) oder Monate (1 Jahr/alle)
 function timeline(list,period,Rg){
   const now=Date.now();
   if(period==='custom'&&Rg.days<=62){const s0=Rg.since-NIGHT,n=Rg.days,v=Array(n).fill(0);
-    list.forEach(d=>{const i=Math.floor((d.t-NIGHT-s0)/DAY);if(i>=0&&i<n)v[i]++});
+    list.forEach(d=>{const i=Math.floor((d.t-NIGHT-s0)/DAY);if(i>=0&&i<n)v[i]+=fl(d)});
     return{t:'Tag für Tag',v,l:v.map((_,i)=>{const x=new Date(s0+i*DAY+12*HOUR);return n<=7?WD[x.getDay()]:x.getDate()+'.'})}}
   if(period===1){const h0=new Date(now);h0.setMinutes(0,0,0);const start=h0.getTime()-23*HOUR,v=Array(24).fill(0);
-    list.forEach(d=>{const i=Math.floor((d.t-start)/HOUR);if(i>=0&&i<24)v[i]++});
+    list.forEach(d=>{const i=Math.floor((d.t-start)/HOUR);if(i>=0&&i<24)v[i]+=fl(d)});
     return{t:'Stunde für Stunde',v,l:v.map((_,i)=>pad(new Date(start+i*HOUR).getHours()))}}
   if(period===7||period===30){const d0=new Date(now-NIGHT);d0.setHours(0,0,0,0);const start=d0.getTime()-(period-1)*DAY,v=Array(period).fill(0);
-    list.forEach(d=>{const i=Math.floor((d.t-NIGHT-start)/DAY);if(i>=0&&i<period)v[i]++});
+    list.forEach(d=>{const i=Math.floor((d.t-NIGHT-start)/DAY);if(i>=0&&i<period)v[i]+=fl(d)});
     return{t:'Tag für Tag',v,l:v.map((_,i)=>{const x=new Date(start+i*DAY+12*HOUR);return period===7?WD[x.getDay()]:x.getDate()+'.'})}}
   const first=period==='custom'?Rg.since:period==='all'&&list.length?Math.min(...list.map(d=>d.t)):now-364*DAY,ms=[];
   let y=new Date(first).getFullYear(),m=new Date(first).getMonth();const e=new Date(period==='custom'?Rg.until-NIGHT-1:now);
   while(y<e.getFullYear()||(y===e.getFullYear()&&m<=e.getMonth())){ms.push([y,m]);if(++m>11){m=0;y++}}
   const mm=ms.slice(-24),v=mm.map(()=>0);
-  list.forEach(d=>{const x=new Date(d.t-NIGHT),i=mm.findIndex(([a,b])=>a===x.getFullYear()&&b===x.getMonth());if(i>=0)v[i]++});
+  list.forEach(d=>{const x=new Date(d.t-NIGHT),i=mm.findIndex(([a,b])=>a===x.getFullYear()&&b===x.getMonth());if(i>=0)v[i]+=fl(d)});
   return{t:'Monat für Monat',v,l:mm.map(([,b])=>MN[b])}}
-const mixBlock=A=>{const tot=A.n||1;return`<div class="mixbar">${CATS.map(([c,,col])=>A.cat[c]?`<i style="width:${(A.cat[c]/tot*100).toFixed(1)}%;background:${col}"></i>`:'').join('')}</div>
+const mixBlock=A=>{const tot=A.g/FL||1;return`<div class="mixbar">${CATS.map(([c,,col])=>A.cat[c]?`<i style="width:${(A.cat[c]/tot*100).toFixed(1)}%;background:${col}"></i>`:'').join('')}</div>
   <div class="mixlg">${CATS.filter(([c])=>A.cat[c]).map(([c,t,col])=>`<span style="--c:${col}">${t} ${Math.round(A.cat[c]/tot*100)} %</span>`).join('')}</div>`};
 const topBlock=A=>bars(A.top.slice(0,6).map(([n,c])=>{const L=byName(n)||{ic:'own',col:'#b9a6ae'};return[n,c,svg(L.ic,L.col,L.l)]}),v=>v+'×');
 const whenBlock=A=>`<div class="two"><div><h4>Nach Wochentag</h4>${cols(A.wd,['Mo','Di','Mi','Do','Fr','Sa','So'])}</div><div><h4>Nach Uhrzeit</h4>${cols(A.hrs,A.hl)}</div></div>`;
 const box=(h,body,sub)=>`<section class="sbox"><h3>${h}</h3>${sub?`<p class="note" style="margin:-6px 0 12px">${sub}</p>`:''}${body}</section>`;
-const STD_NOTE='<p class="note">Jedes eingetragene Getränk zählt als 1 – egal ob Shot oder Grosses. Was nach Mitternacht getrunken wird, zählt zum Abend davor.</p>';
+const STD_NOTE='<p class="note">Alles ist in <b>Flaschen Bier</b> umgerechnet: 1 Flasche = 3,3 dl Bier mit 4,8 % (ca. 12,5 g Alkohol). Ein Shot ist etwa ½ Flasche, ein Glas Wein (1,75 dl) etwa 1,4 Flaschen, ein Grosses (5 dl) etwa 1,5 Flaschen. Was nach Mitternacht getrunken wird, zählt zum Abend davor.</p>';
 
 let statTok=0;   // nur die zuletzt angeforderte Statistik anzeigen
 async function renderStats(){
@@ -1234,8 +1237,8 @@ async function renderStats(){
   const best=A.ev.reduce((a,e)=>e.pk>a.pk?e:a,A.ev[0]),over=A.ev.reduce((s,e)=>s+e.over,0);
   // Vergleich mit der Zeit davor
   let trend='';
-  if(per!=='all'){const pg=D.filter(d=>d.t>=since-Rg.days*DAY&&d.t<since).length,pv=Rg.one?'am Tag':'in den '+Rg.prev;
-    if(pg>0){const p=Math.round((A.n-pg)/pg*100);trend=p>5?`<b>${p} % mehr</b> als ${pv} davor.`:p<-5?`<b>${-p} % weniger</b> als ${pv} davor.`:`Etwa gleich viel wie ${pv} davor.`}}
+  if(per!=='all'){const pg=D.filter(d=>d.t>=since-Rg.days*DAY&&d.t<since).reduce((s,d)=>s+gr(d),0),pv=Rg.one?'am Tag':'in den '+Rg.prev;
+    if(pg>0){const p=Math.round((A.g-pg)/pg*100);trend=p>5?`<b>${p} % mehr</b> als ${pv} davor.`:p<-5?`<b>${-p} % weniger</b> als ${pv} davor.`:`Etwa gleich viel wie ${pv} davor.`}}
   const span=per==='all'?Math.max(1,Math.ceil((Date.now()-Math.min(...list.map(d=>d.t)))/DAY)):per==='custom'?Math.max(1,Math.round((Math.min(Rg.until,Date.now())-since)/DAY)):per;
   const dry=Math.max(0,span-A.days);
   const ins=[];
@@ -1247,22 +1250,22 @@ async function renderStats(){
   if(A.top[0])ins.push([ICO.glass,`Am häufigsten: <b>${esc(A.top[0][0])}</b> (${A.top[0][1]}×).`]);
   if(per!==1&&span>=7)ins.push([ICO.moon,`<b>${dry} von ${span} Tagen</b> warst du ganz ohne Alkohol.`]);
   const TL=timeline(list,per,Rg);
-  el.innerHTML=`<p class="lead">${Rg.lead}: <b>${A.n} ${A.n===1?'Getränk':'Getränke'}</b> an <b>${ne} ${ne===1?'Abend':'Abenden'}</b>.</p>
+  el.innerHTML=`<p class="lead">${Rg.lead}: etwa <b>${flT(A.g/FL)} Bier</b> an <b>${ne} ${ne===1?'Abend':'Abenden'}</b>.</p>
   <div class="tiles">
-    ${tile(A.n,A.n===1?'Getränk':'Getränke',1,`${nf(A.g)} g reiner Alkohol`)}
-    ${tile(ne,ne===1?'Abend':'Abende',0,`Ø ${nf(A.n/ne)} Getränke pro Abend`)}
+    ${tile(flT(A.g/FL).split(' ')[0],flT(A.g/FL).split(' ')[1]+' Bier',1,`aus ${A.n} ${A.n===1?'Getränk':'Getränken'} · ${nf(A.g)} g Alkohol`)}
+    ${tile(ne,ne===1?'Abend':'Abende',0,`Ø ${flT(A.g/FL/ne)} pro Abend`)}
     ${tile(f2(best.pk)+' ‰','Höchster Wert',0,LV[lvIdx(best.pk)][2])}
     ${tile(over?dur(over):'0 min','über 0,5 ‰',0,'so lange nicht fahrtüchtig')}
     ${tile(Math.round(A.g*7)+' kcal','nur vom Alkohol',0,`≈ ${nf(A.g*7/280)} Cervelats`)}
     ${tile(A.days,A.days===1?'Tag mit Alkohol':'Tage mit Alkohol',0,span>=7&&per!==1?`${dry} Tage ohne`:'')}
   </div>
   ${box('Gut zu wissen',`<ul class="ins">${ins.map(([i,t])=>`<li><i>${i}</i><span>${t}</span></li>`).join('')}</ul>`)}
-  ${box('Verlauf',cols(TL.v,TL.l),`${TL.t}: Anzahl Getränke`)}
-  ${box('Was du trinkst',mixBlock(A)+topBlock(A),'Anteil an allen Getränken')}
-  ${box('Wann du trinkst',whenBlock(A),'Anzahl Getränke')}
+  ${box('Verlauf',cols(TL.v,TL.l),`${TL.t}, in Flaschen Bier`)}
+  ${box('Was du trinkst',mixBlock(A)+topBlock(A),'Anteil am getrunkenen Alkohol')}
+  ${box('Wann du trinkst',whenBlock(A),'In Flaschen Bier')}
   ${box('Deine Abende',`<div class="evl">${[...A.ev].reverse().slice(0,30).map(e=>{const i=lvIdx(e.pk),g=+T.goal>0;return`<div class="ev" style="--c:${LVC[i]}">
     <b>${dateS(e.t-NIGHT)}</b><div class="pk">${f2(e.pk)} ‰<small>${LV[i][2]}</small></div>
-    <small>${e.n} ${e.n===1?'Getränk':'Getränke'} · ${hmOf(e.t)}–${hmOf(e.end)}${g?(e.pk<=+T.goal+0.005?' · Ziel eingehalten':' · über dem Ziel'):''}</small></div>`}).join('')}</div>`)}
+    <small>${flT(e.g/FL)} (${e.n} ${e.n===1?'Getränk':'Getränke'}) · ${hmOf(e.t)}–${hmOf(e.end)}${g?(e.pk<=+T.goal+0.005?' · Ziel eingehalten':' · über dem Ziel'):''}</small></div>`}).join('')}</div>`)}
   ${STD_NOTE}<p class="note">Deine eigene Statistik zählt auch private Getränke.</p>`}
 
 async function renderGroupStats(el,per,Rg,tok){const since=Rg.since;
@@ -1289,25 +1292,25 @@ async function renderGroupStats(el,per,Rg,tok){const since=Rg.since;
     add('🍺','Bier-Champion',p=>ml(p,'bier'),v=>`${lit(v)} Bier`,'#e8a33d');
     add('🍷','Wein-Kenner',p=>ml(p,'wein'),v=>`${lit(v)} Wein`,'#b5426b');
     add('🥃','Shot-Meister',p=>cnt(p,'sonst'),v=>`${v} Shots & Drinks`,'#6fb7c9');
-    add('💪','Trinkfest',p=>p.A.g,v=>`${Math.round(v)} g reiner Alkohol`,'#c2338a');
+    add('💪','Trinkfest',p=>p.A.g,v=>`≈ ${flT(v/FL)} Bier`,'#c2338a');
     add('🎉','Partytier',p=>p.A.ev.length,v=>`${v} ${v===1?'Abend':'Abende'} unterwegs`,'#3f9a4a');
     add('🐓','Frühstarter',p=>p.A.start==null?0:2000-p.A.start,v=>`meist ab ${hmM(2000-v)}`,'#e0791a');
     add('🦉','Nachteule',p=>p.A.stop==null?0:p.A.stop,v=>`meist bis ${hmM(v)}`,'#6a4bc4');
     add('🧪','Probiert alles',p=>p.A.top.length,v=>`${v} verschiedene Getränke`,'#2a7fb8');
   }
-  const TL=timeline(all,per,Rg),pp=[...ppl].sort((a,b)=>b.A.n-a.A.n);
-  el.innerHTML=`<p class="lead">${Rg.lead} haben <b>${ppl.length} ${ppl.length===1?'Person':'Personen'}</b> zusammen <b>${A.n} Getränke</b> geteilt.</p>
+  const TL=timeline(all,per,Rg),pp=[...ppl].sort((a,b)=>b.A.g-a.A.g);
+  el.innerHTML=`<p class="lead">${Rg.lead} haben <b>${ppl.length} ${ppl.length===1?'Person':'Personen'}</b> zusammen etwa <b>${flT(A.g/FL)} Bier</b> getrunken.</p>
   <div class="tiles">
     ${tile(ppl.length,ppl.length===1?'Person':'Personen',1,'haben etwas geteilt')}
-    ${tile(A.n,'Getränke',0,`Ø ${nf(A.n/ppl.length)} pro Person`)}
+    ${tile(nf(A.g/FL),'Flaschen Bier',0,`Ø ${flT(A.g/FL/ppl.length)} pro Person`)}
     ${tile(A.top[0]?esc(A.top[0][0]):'–','Beliebtestes Getränk',0,A.top[0]?A.top[0][1]+'×':'')}
     ${tile(A.wd.some(v=>v>0)?WD[[1,2,3,4,5,6,0][A.wd.indexOf(Math.max(...A.wd))]]:'–','Lieblingstag',0,'da wird am meisten getrunken')}
   </div>
   ${aw.length?box('🏅 Auszeichnungen',`<div class="aw">${aw.map(([e,t,n,s,c])=>`<div class="awc" style="--c:${c}"><i>${e}</i><span>${t}</span><b>${n}</b><small>${s}</small></div>`).join('')}</div>`,'Wer hat am meisten?'):''}
-  ${box('Pro Person',bars(pp.map(p=>[p.name+(p.me?' (du)':''),p.A.n,'',`${p.A.ev.length} ${p.A.ev.length===1?'Abend':'Abende'} · höchster Wert ${f2(Math.max(0,...p.A.ev.map(e=>e.pk)))} ‰`]),v=>v+(v===1?' Getränk':' Getränke')))}
-  ${box('Verlauf',cols(TL.v,TL.l),`${TL.t}: Anzahl Getränke`)}
-  ${box('Was getrunken wird',mixBlock(A)+topBlock(A),'Anteil an allen Getränken')}
-  ${box('Wann getrunken wird',whenBlock(A),'Anzahl Getränke')}
+  ${box('Pro Person',bars(pp.map(p=>[p.name+(p.me?' (du)':''),p.A.g/FL,'',`${p.A.n} ${p.A.n===1?'Getränk':'Getränke'} · ${p.A.ev.length} ${p.A.ev.length===1?'Abend':'Abende'} · höchster Wert ${f2(Math.max(0,...p.A.ev.map(e=>e.pk)))} ‰`]),flT))}
+  ${box('Verlauf',cols(TL.v,TL.l),`${TL.t}, in Flaschen Bier`)}
+  ${box('Was getrunken wird',mixBlock(A)+topBlock(A),'Anteil am getrunkenen Alkohol')}
+  ${box('Wann getrunken wird',whenBlock(A),'In Flaschen Bier')}
   ${STD_NOTE}<p class="note">Hier zählen nur geteilte Getränke.</p>`}
 
 /* ================= Verwaltung (nur Admin) ================= */
