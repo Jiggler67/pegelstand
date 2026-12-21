@@ -395,7 +395,10 @@ route('PUT', '/api/me', async (req, res, b, u) => {
   if (b.profile) u.profile = cleanProfile(b.profile, u.profile);
   if (b.settings) u.settings = cleanSettings(b.settings, u.settings);
   if (typeof b.share === 'boolean') u.share = b.share;
-  if (typeof b.pic === 'string') { const pic = cleanPic(b.pic); if (pic) u.pic = pic; else delete u.pic; }
+  if (typeof b.pic === 'string') {
+    if (!b.pic.trim()) delete u.pic;
+    else { const pic = cleanPic(b.pic); if (!pic) return fail(res, 400, 'Dieses Bild geht leider nicht. Versuch ein anderes Foto.'); u.pic = pic; }
+  }
   save('user', u);
   send(res, 200, { user: meView(u) });
 });
@@ -494,6 +497,7 @@ route('PUT', '/api/admin/users/:id', async (req, res, b, u, p) => {
   if (b.settings) x.settings = cleanSettings(b.settings, x.settings);
   if (typeof b.share === 'boolean') x.share = b.share;
   if (b.logout) x.tv = (x.tv || 1) + 1;
+  if (b.pic === '') delete x.pic;   // Admin kann ein unpassendes Bild entfernen
   save('user', x);
   send(res, 200, { ok: true });
 }, { admin: true });

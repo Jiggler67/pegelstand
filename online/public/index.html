@@ -140,7 +140,16 @@ input[type=range]{width:100%;height:32px;accent-color:var(--wr)}
 .vhead h2{margin:0}
 .rank{display:flex;flex-direction:column;gap:8px}
 .pr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px 14px}
-.av{width:44px;height:44px;border-radius:50%;background:var(--wr);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--wr);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;overflow:hidden;flex:none}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av .emo{font-size:26px;line-height:1}
+.av:has(.emo){background:var(--wrs)}
+.av.big{width:72px;height:72px;font-size:28px}
+.av.big .emo{font-size:42px}
+.picbox{display:flex;align-items:center;gap:14px;margin:4px 0 6px}
+.emos{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.emos button{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-size:22px;cursor:pointer;padding:0}
+.emos button[aria-pressed=true]{border-color:var(--wr);background:var(--wrs)}
 .pr.me .av{background:var(--ac);color:var(--acink)}
 .pr b{font-weight:600}
 .pr small{display:block;color:var(--mute);font-size:13px}
@@ -545,6 +554,13 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
       <h3 id="accname">Profil</h3>
       <div id="acc-in" hidden>
         <p class="note">Angemeldet. Dein Profil ist auf jedem Gerät verfügbar.</p>
+        <div class="picbox">
+          <span class="av big" id="picprev"></span>
+          <div><b style="display:block;margin-bottom:6px">Profilbild</b>
+            <div class="btns"><label class="btn sm" for="picfile" style="cursor:pointer">Foto wählen</label><input type="file" id="picfile" accept="image/*" hidden><button type="button" class="btn sm" id="picdel">Entfernen</button></div></div>
+        </div>
+        <p class="note" style="margin:6px 0 4px">Oder ein Zeichen wählen:</p>
+        <div class="emos" id="picemo"></div>
         <details style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:600;padding:8px 0">Passwort ändern</summary>
           <div style="padding-top:8px"><label for="pwold">Bisheriges Passwort</label><input id="pwold" type="password" autocomplete="current-password" style="margin-bottom:8px">
           <label for="pwnew">Neues Passwort</label><input id="pwnew" type="password" autocomplete="new-password" style="margin-bottom:8px">
@@ -679,6 +695,8 @@ const dur=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;return
 const vol=ml=>(ml>=100?String(+(ml/100).toFixed(2))+' dl':String(+(ml/10).toFixed(1))+' cl').replace('.',',');
 const gr=d=>Math.max(0,+d.ml)*Math.max(0,+d.a)/100*0.789;
 const initial=n=>esc((n||'?').trim().charAt(0).toUpperCase());
+// Inhalt eines runden Profilbilds: Foto, Emoji oder Anfangsbuchstabe
+const avatar=(name,pic)=>pic&&/^data:image\//.test(pic)?`<img src="${esc(pic)}" alt="">`:pic?`<span class="emo">${esc(pic)}</span>`:initial(name);
 // Uhrzeit "HH:MM" → Zeitpunkt gestern, heute oder morgen, je nachdem was am nächsten bei jetzt liegt
 const nearestDay=v=>{const m=/^(\d{1,2}):(\d{2})/.exec(v||'');if(!m)return null;const d=new Date();d.setHours(+m[1],+m[2],0,0);const t=d.getTime(),n=Date.now();
   return [t-DAY,t,t+DAY].reduce((a,b)=>Math.abs(b-n)<Math.abs(a-n)?b:a)};
@@ -978,6 +996,26 @@ function paintShare(){$('sharebtn').hidden=!ME;$('loginbtn').hidden=!!ME;if(!ME)
   b.title=ME.share?'Du teilst gerade. Tippen, damit neue Getränke privat bleiben.':'Du teilst gerade nicht. Tippen, damit die anderen deine neuen Getränke sehen.';
   b.setAttribute('aria-label',ME.share?'Nicht mehr teilen':'Teilen')}
 
+/* ---- Profilbild ---- */
+const EMOS=['🍺','🍷','🥃','🍸','🍹','🥂','😎','🤠','🥳','😈','🦁','🐻','🦊','🐸','🐼','🦄','🔥','⚡','⭐','🎸','⚽','🏂'];
+function paintPic(){if(!ME)return;
+  $('picprev').innerHTML=avatar(ME.name,ME.pic);$('picdel').hidden=!ME.pic;
+  $('picemo').innerHTML=EMOS.map(e=>`<button type="button" aria-pressed="${ME.pic===e}" aria-label="${e} als Profilbild">${e}</button>`).join('')}
+async function setPic(pic){const old=ME.pic;ME.pic=pic;paintPic();
+  try{const r=await API('PUT','/api/me',{pic});ME.pic=r.user.pic;paintPic();toast(pic?'Profilbild gespeichert':'Profilbild entfernt');if(V.view==='gruppe')loadGroup()}
+  catch(e){ME.pic=old;paintPic();toast(e.message)}}
+$('picemo').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPic(ME.pic===b.textContent?'':b.textContent)});
+$('picdel').addEventListener('click',()=>setPic(''));
+$('picfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    // quadratisch zuschneiden und auf 160×160 verkleinern, damit das Bild klein bleibt (ca. 10 KB)
+    const src=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('Dieses Bild kann nicht gelesen werden.'));r.readAsDataURL(f)});
+    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Dieses Bild kann nicht gelesen werden.'));i.src=src});
+    const S=160,c=document.createElement('canvas');c.width=c.height=S;const s=Math.min(img.naturalWidth,img.naturalHeight);
+    c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,S,S);
+    let q=0.82,u=c.toDataURL('image/jpeg',q);while(u.length>55000&&q>0.3){q-=0.15;u=c.toDataURL('image/jpeg',q)}
+    setPic(u)}catch(er){toast(er.message)}});
+
 async function loadMe(){
   try{
     const r=await API('GET','/api/me');
@@ -989,7 +1027,7 @@ async function loadMe(){
     if(e.status!==401)toast('Server nicht erreichbar – du arbeitest gerade ohne Profil.');
     API('GET','/api/config').then(c=>showNotice(c.notice)).catch(()=>{});
   }
-  $('accname').textContent=ME?'Profil: '+ME.name:'Profil';
+  $('accname').textContent=ME?'Profil: '+ME.name:'Profil';paintPic();
   $('acc-in').hidden=!ME;$('acc-out').hidden=!!ME;
   document.querySelector('[data-v="verwaltung"]').hidden=!(ME&&ME.admin);
   paintShare();fill();renderAll();calc();route();
@@ -1036,7 +1074,7 @@ function renderGroup(){
   const act=ppl.filter(p=>p.cur>0||p.day.length),calm=ppl.filter(p=>!(p.cur>0||p.day.length));
   const card=p=>{const i=lvIdx(p.cur),last=p.day[p.day.length-1],more=p.day.length-8;
     return`<article class="pc${p.me?' me':''}" style="--c:${LVC[i]}">
-    <div class="pc-h"><span class="av">${initial(p.name)}</span>
+    <div class="pc-h"><span class="av">${avatar(p.name,p.pic)}</span>
       <div class="pc-n"><b>${esc(p.name)}${p.me?'<small>du</small>':''}</b>${lvPill(p.cur)}</div>
       <div class="pc-v">${f2(p.cur)}<small>‰</small></div></div>
     ${p.day.length?`<div class="pc-d">${p.day.slice(-8).map(d=>{const L=look(d);return`<span class="mi" title="${esc(d.n)}, ${hmOf(d.t)}">${svg(L.ic,L.col,L.l)}</span>`}).join('')}${more>0?`<span class="more">+${more}</span>`:''}</div>`:''}
@@ -1254,7 +1292,7 @@ function renderAdmin(){
   $('ausers').innerHTML=ADM.users.map(u=>{
     const r=sim(recent(u.drinks,q),u.k,u.settings.beta,u.settings.ta,u.settings.def,u.settings.limit,q),cur=r?r.cur:0;
     const ds=[...u.drinks].sort((a,b)=>b.t-a.t);
-    return`<details class="adm" data-u="${esc(u.id)}"><summary><span class="av">${initial(u.name)}</span>
+    return`<details class="adm" data-u="${esc(u.id)}"><summary><span class="av">${avatar(u.name,u.pic)}</span>
     <div><b>${esc(u.name)}</b>${u.admin?'<span class="tag">du</span>':''}<span class="tag${u.share?' on':''}">${u.share?'teilt':'privat'}</span>
     <small class="note" style="display:block">${u.drinks.length} Getränke (${u.drinks.filter(d=>!d.shared).length} privat) · zuletzt aktiv ${u.seen?when(u.seen):'–'}</small></div>
     <b style="font-size:22px">${f2(cur)} ‰</b></summary>
@@ -1270,7 +1308,7 @@ function renderAdmin(){
         <div><label>Gewicht</label><input type="number" data-f="w" value="${u.profile.w}"></div>
       </div>
       <label style="display:flex;gap:10px;align-items:center;font-weight:500;margin-bottom:12px"><input type="checkbox" data-f="share"${u.share?' checked':''} style="width:22px;height:22px;accent-color:var(--wr)"> Teilen-Modus an</label>
-      <div class="btns" style="margin-bottom:14px"><button type="button" class="btn wr sm" data-a="save">Speichern</button><button type="button" class="btn sm" data-a="logout">Überall abmelden</button>${u.admin?'':'<button type="button" class="btn sm danger" data-a="del">Profil löschen</button>'}</div>
+      <div class="btns" style="margin-bottom:14px"><button type="button" class="btn wr sm" data-a="save">Speichern</button><button type="button" class="btn sm" data-a="logout">Überall abmelden</button>${u.pic?'<button type="button" class="btn sm" data-a="nopic">Profilbild entfernen</button>':''}${u.admin?'':'<button type="button" class="btn sm danger" data-a="del">Profil löschen</button>'}</div>
       <h3 style="font-size:16px">Getränk eintragen</h3>
       <div class="btns" style="margin-bottom:14px"><select data-f="add" style="width:auto;flex:1">${DR.map((d,i)=>`<option value="${i}">${esc(d.n)} · ${vol(d.ml)}</option>`).join('')}</select><input type="time" data-f="addt" value="${hmOf(q)}" style="width:120px"><button type="button" class="btn sm" data-a="add">Eintragen</button></div>
       <h3 style="font-size:16px">Alle Getränke (auch private)</h3>
@@ -1286,6 +1324,7 @@ $('ausers').addEventListener('click',async e=>{
     const a=b.dataset.a;
     if(a==='save'){const body={name:f('name').value,share:f('share').checked,profile:{sex:f('sex').value,age:+f('age').value,h:+f('h').value,w:+f('w').value}};if(f('password').value)body.password=f('password').value;
       await API('PUT','/api/admin/users/'+uidv,body);toast('Gespeichert')}
+    if(a==='nopic'){await API('PUT','/api/admin/users/'+uidv,{pic:''});toast('Profilbild entfernt')}
     if(a==='logout'){await API('PUT','/api/admin/users/'+uidv,{logout:true});toast('Auf allen Geräten abgemeldet')}
     if(a==='del'){if(!confirm('Dieses Profil mit allen Getränken löschen?'))return;await API('DELETE','/api/admin/users/'+uidv);toast('Profil gelöscht')}
     if(a==='add'){const x=DR[+f('add').value],t=nearestDay(f('addt').value)??Date.now();
