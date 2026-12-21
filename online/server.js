@@ -251,8 +251,18 @@ function factorK(p, s) {
   return 1 / (Math.max(0.3, r) * W);
 }
 
-const meView = u => ({ id: u.id, name: u.name, profile: u.profile, settings: u.settings, share: !!u.share, created: u.created, admin: !!u.admin });
-const drinkView = d => ({ id: d.id, n: d.n, cat: d.cat, ml: d.ml, a: d.a, d: d.d, t: d.t, mix: d.mix, shared: !!d.shared });
+const meView = u => ({ id: u.id, name: u.name, profile: u.profile, settings: u.settings, share: !!u.share, created: u.created, admin: !!u.admin, pic: u.pic || '' });
+// Profilbild: kleines JPEG/WebP (im Browser auf 160×160 verkleinert) oder ein Emoji
+function cleanPic(v) {
+  v = typeof v === 'string' ? v.trim() : '';
+  if (/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= 60000) return v;
+  if (v && v.length <= 12 && !/[<>"'&\s]/.test(v) && !v.startsWith('data:')) return v;
+  return '';
+}
+const drinkView = d => ({ id: d.id, n: d.n, cat: d.cat, ml: d.ml, a: d.a, d: d.d, t: d.t, mix: d.mix, shared: !!d.shared, pending: !!d.pending });
+// Nachträge: Getränke, die mehr als 12 Stunden zurückliegen, muss der Admin bestätigen (bis dahin nicht in der Gruppe)
+const LATE = 12 * 3600000;
+const isLate = t => t < Date.now() - LATE;
 const drinksOf = id => [...DB.drinks.values()].filter(d => d.uid === id).sort((a, b) => a.t - b.t);
 
 async function bootstrapAdmin() {
@@ -385,6 +395,7 @@ route('PUT', '/api/me', async (req, res, b, u) => {
   if (b.profile) u.profile = cleanProfile(b.profile, u.profile);
   if (b.settings) u.settings = cleanSettings(b.settings, u.settings);
   if (typeof b.share === 'boolean') u.share = b.share;
+  if (typeof b.pic === 'string') { const pic = cleanPic(b.pic); if (pic) u.pic = pic; else delete u.pic; }
   save('user', u);
   send(res, 200, { user: meView(u) });
 });
@@ -414,6 +425,7 @@ route('DELETE', '/api/me', async (req, res, b, u) => {
 route('POST', '/api/drinks', async (req, res, b, u) => {
   if (drinksOf(u.id).length > 5000) return fail(res, 400, 'Zu viele Einträge.');
   const d = { id: uid(), uid: u.id, ...cleanDrink(b), shared: typeof b.shared === 'boolean' ? b.shared : !!u.share, created: Date.now() };
+  if (!u.admin && isLate(d.t)) d.pending = true;
   DB.drinks.set(d.id, d); save('drink', d);
   send(res, 200, { drink: drinkView(d) });
 });
@@ -422,8 +434,12 @@ const ownDrink = (u, id) => { const d = DB.drinks.get(id); return d && (d.uid ==
 
 route('PUT', '/api/drinks/:id', async (req, res, b, u, p) => {
   const d = ownDrink(u, p.id); if (!d) return fail(res, 404, 'Nicht gefunden.');
+  const oldT = d.t;
   Object.assign(d, cleanDrink(b, d));
   if (typeof b.shared === 'boolean') d.shared = b.shared;
+  if (u.admin && typeof b.pending === 'boolean') d.pending = b.pending;          // Admin bestätigt
+  else if (!u.admin && d.t !== oldT) d.pending = isLate(d.t) ? true : undefined; // Datum geändert
+  if (!d.pending) delete d.pending;
   save('drink', d);
   send(res, 200, { drink: drinkView(d) });
 });
@@ -440,10 +456,10 @@ route('GET', '/api/group', async (req, res, b, u, p, q) => {
   const since = Date.now() - Math.max(days * DAY, 1.5 * DAY);
   const people = [];
   for (const x of DB.users.values()) {
-    const ds = drinksOf(x.id).filter(d => d.shared && d.t >= since);
+    const ds = drinksOf(x.id).filter(d => d.shared && !d.pending && d.t >= since);
     if (!ds.length && !x.share) continue;
     people.push({
-      id: x.id, name: x.name, share: !!x.share, me: x.id === u.id,
+      id: x.id, name: x.name, pic: x.pic || '', share: !!x.share, me: x.id === u.id,
       k: factorK(x.profile, x.settings), beta: x.settings.beta, ta: x.settings.ta, def: x.settings.def, limit: x.settings.limit,
       drinks: ds.map(drinkView)
     });

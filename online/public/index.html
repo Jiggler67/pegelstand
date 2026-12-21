@@ -103,7 +103,7 @@ textarea{height:80px;padding:10px;resize:vertical}
 .lh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 4px}
 .lh h3{margin:0}
 .lh h3 span{font-size:14px;color:var(--mute);font-weight:500}
-.it{display:grid;grid-template-columns:44px minmax(0,1fr) 110px 44px 44px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.it{display:grid;grid-template-columns:44px minmax(0,1fr) 120px 44px 44px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .it .mi{width:44px;height:44px;border-radius:50%;background:var(--wrs);display:grid;place-items:center}
 .it .mi svg{width:30px;height:30px}
 .it b{display:block;font-weight:600;line-height:1.2}
@@ -116,6 +116,17 @@ textarea{height:80px;padding:10px;resize:vertical}
 .ib.sh[aria-pressed=true]{background:var(--ac);color:var(--acink)}
 .ed{grid-column:2/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:6px}
 .ed label{font-size:12px;font-weight:500;color:var(--mute)}
+.ed .full{grid-column:1/-1}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.vis{display:inline-flex;align-items:center;gap:5px;height:28px;min-height:0;width:auto;padding:0 11px;border-radius:99px;border:1.5px solid transparent;font-size:13px;font-weight:600;line-height:1;cursor:pointer;background:light-dark(#ece6e9,#2a1a21);color:light-dark(#5b4b53,#c9b8c0)}
+.vis svg{width:15px;height:15px}
+.vis.on{background:light-dark(#dcf2e2,#15331f);color:light-dark(#1d6a33,#9fe0b0)}
+.vis.pend{cursor:default;background:light-dark(#fff1c2,#3a300c);color:light-dark(#6e5200,#f2d675)}
+.pendc{border:2px solid light-dark(#e6b800,#8a6d1f)}
+.pq{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.pq>div{flex:1 1 100%}
+.pq small{color:var(--mute)}
+.it.late{background:light-dark(#fffaf0,#1e1810);border-radius:12px;padding-left:6px;padding-right:6px}
 .empty{padding:16px 0;color:var(--mute)}
 .rng .h{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}
 .rng .h output{color:var(--wrt)}
@@ -233,7 +244,7 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:0 16px}
  .tabs::-webkit-scrollbar{display:none}
  .shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 4px}
- .it{grid-template-columns:40px minmax(0,1fr) 44px 44px 44px;row-gap:4px}
+ .it{grid-template-columns:40px minmax(0,1fr) 44px 44px;row-gap:4px}
  .it .mi{grid-row:span 2;width:40px;height:40px;align-self:start}
  .it .tl{grid-column:2/-1;grid-row:2;flex-direction:row;align-items:center;gap:10px}
  .it .tl input{width:auto;flex:1}
@@ -487,6 +498,7 @@ dialog#login{border:0;border-radius:20px;padding:0;width:min(440px,calc(100% - 2
       </div>
       <div class="card"><h3>Überblick</h3><div class="tiles" id="atiles" style="margin:0"></div></div>
     </div>
+    <div id="apend"></div>
     <h3>Personen</h3>
     <div id="ausers"></div>
   </div>
@@ -745,7 +757,7 @@ function calc(){
   $('qlabel').textContent=V.qmode==='at'?'um '+when(q)+' Uhr':'jetzt ('+hmOf(q)+' Uhr)';
   const rec=recent(D,q),day=D.filter(d=>d.t>=Date.now()-DAY);
   const total=day.reduce((s,d)=>s+gr(d),0);
-  $('gram').textContent=f1(total)+' g';$('gramt').textContent=`Reiner Alkohol in 24 h · ${f1(total/10)} Standardgläser`;
+  $('gram').textContent=f1(total)+' g';$('gramt').textContent=`Reiner Alkohol in 24 h · ${day.length} ${day.length===1?'Getränk':'Getränke'}`;
   day.forEach(d=>{const el=document.querySelector(`[data-g="${d.id}"]`);if(el)el.textContent=info(d,F.k)});
   R=sim(rec,F.k,T.beta,T.ta,T.def,T.limit,q);
   show(R?R.cur:0,R);draw();personal(F.k,q,rec)}
@@ -872,20 +884,24 @@ ownCalc();
 
 /* ================= Liste ================= */
 function renderList(){
-  const day=D.filter(d=>d.t>=Date.now()-DAY).sort((a,b)=>a.t-b.t),k=factor(P,T).k;
-  $('cnt').textContent=day.length?day.length+(day.length===1?' Getränk':' Getränke'):'';
-  $('list').innerHTML=day.length?day.map(d=>{const L=look(d),o=V.open===d.id;return`<div class="it" data-id="${esc(d.id)}">
+  // letzte 24 h, dazu Nachträge, die noch auf den Admin warten, und das gerade geöffnete Getränk
+  const day=D.filter(d=>d.t>=Date.now()-DAY||d.pending||V.open===d.id).sort((a,b)=>a.t-b.t),k=factor(P,T).k;
+  const n24=D.filter(d=>d.t>=Date.now()-DAY).length;
+  $('cnt').textContent=n24?n24+(n24===1?' Getränk':' Getränke'):'';
+  $('list').innerHTML=day.length?day.map(d=>{const L=look(d),o=V.open===d.id,old=d.t<Date.now()-DAY;return`<div class="it${old?' late':''}" data-id="${esc(d.id)}">
     <span class="mi">${svg(L.ic,L.col,L.l)}</span>
-    <div><b>${esc(d.n)}</b><small data-g="${esc(d.id)}">${info(d,k)}</small></div>
-    <label class="tl"><span>Beginn<span class="dy">${dayTag(d.t)}</span></span><input type="time" data-k="t" value="${hmOf(d.t)}"></label>
-    ${ME?`<button type="button" class="ib sh" aria-pressed="${!!d.shared}" title="${d.shared?'Geteilt – tippen für privat':'Privat – tippen zum Teilen'}" aria-label="${d.shared?'Geteilt':'Privat'}">${d.shared?I_SHARE:I_LOCK}</button>`:'<span></span>'}
+    <div><b>${esc(d.n)}</b><small data-g="${esc(d.id)}">${info(d,k)}</small>
+      <div class="tags">${ME?`<button type="button" class="vis tgl${d.shared?' on':''}" title="${d.shared?'Die anderen sehen dieses Getränk. Tippen = privat machen.':'Nur du siehst dieses Getränk. Tippen = mit der Gruppe teilen.'}">${d.shared?I_SHARE+'Geteilt':I_LOCK+'Privat'}</button>`:''}${d.pending?'<span class="vis pend" title="Nachgetragen: zählt in der Gruppe erst, wenn der Admin bestätigt">Wartet auf Admin</span>':''}</div></div>
+    <label class="tl"><span>${old?esc(dateS(d.t)):'Beginn<span class="dy">'+dayTag(d.t)+'</span>'}</span><input type="time" data-k="t" value="${hmOf(d.t)}"></label>
     <button type="button" class="ib e" aria-expanded="${o}" aria-label="${esc(d.n)} bearbeiten">✎</button>
     <button type="button" class="ib x" aria-label="${esc(d.n)} löschen">×</button>
-    ${o?`<div class="ed"><div><label>${d.mix?'Ganzes Glas ml':'Menge ml'}</label><input data-k="ml" type="number" min="0" step="10" inputmode="decimal" value="${+d.ml}"></div>
+    ${o?`<div class="ed"><div class="full"><label>Datum (zum Nachtragen)</label><input data-k="date" type="date" value="${isoDay(d.t)}" max="${isoDay(Date.now()+DAY)}"></div>
+    <div><label>${d.mix?'Ganzes Glas ml':'Menge ml'}</label><input data-k="ml" type="number" min="0" step="10" inputmode="decimal" value="${+d.ml}"></div>
     ${d.mix?`<div><label>Anteil Alkohol %</label><input data-k="msh" type="number" min="1" max="100" step="5" inputmode="numeric" value="${+d.mix.sh}"></div>
     <div><label>Vol. % Alkohol</label><input data-k="ma" type="number" min="0" max="96" step="0.1" inputmode="decimal" value="${+d.mix.a}"></div>`
     :`<div><label>Vol. %</label><input data-k="a" type="number" min="0" max="96" step="0.1" inputmode="decimal" value="${+d.a}"></div>`}
-    <div><label>Trinkdauer min</label><input data-k="d" type="number" min="0" max="600" step="5" inputmode="numeric" value="${+d.d}"></div></div>`:''}
+    <div><label>Trinkdauer min</label><input data-k="d" type="number" min="0" max="600" step="5" inputmode="numeric" value="${+d.d}"></div>
+    ${ME&&!ME.admin?'<p class="note full" style="margin:0">Etwas vergessen? Hier das Datum und oben die Uhrzeit ändern. Was älter als 12 Stunden ist, sieht die Gruppe erst, wenn der Admin es bestätigt hat.</p>':''}</div>`:''}
   </div>`}).join(''):'<p class="empty">Noch nichts eingetragen. Tippe oben auf ein Getränk.</p>';
   $('sharenote').textContent=ME?(ME.share?'Du teilst: Neue Getränke sehen die anderen in „Gruppe“.':'Du teilst nicht: Deine Getränke bleiben privat.'):''}
 const renderAll=()=>{renderTabs();renderList();sync()};
@@ -895,12 +911,24 @@ const pushTimers={};
 const pushDrink=d=>{clearTimeout(pushTimers[d.id]);pushTimers[d.id]=setTimeout(()=>{delete pushTimers[d.id];
   if(ME&&!String(d.id).startsWith('tmp'))API('PUT','/api/drinks/'+encodeURIComponent(d.id),d).catch(e=>toast(e.message));else saveLocal()},500)};
 // Nach fertiger Uhrzeit-Eingabe die Liste neu ordnen
-$('list').addEventListener('change',e=>{if(e.target.dataset.k==='t')setTimeout(renderList,0)});
+$('list').addEventListener('change',e=>{const k=e.target.dataset.k;if(k!=='t'&&k!=='date')return;setTimeout(renderList,0);
+  const d=findD(e.target.closest('.it')?.dataset.id);
+  if(d&&d.pending&&k==='date')toast(`Nachgetragen – wartet auf den Admin`)});
+const LATE=12*HOUR;
+const isoDay=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+// wie auf dem Server: Nachträge (älter als 12 h) brauchen die Bestätigung des Admins
+const setPending=d=>{if(ME&&!ME.admin)d.pending=d.t<Date.now()-LATE};
 $('list').addEventListener('input',e=>{
   const r=e.target.closest('.it'),k=e.target.dataset.k;if(!r||!k)return;
   const d=findD(r.dataset.id),v=e.target.value;if(!d||v==='')return;
-  if(k==='t'){const t=nearestDay(v);if(t==null)return;d.t=t;
+  if(k==='t'){
+    // Bei nachgetragenen Getränken (älter als 12 h) bleibt das Datum, nur die Uhrzeit ändert sich
+    let t;const m=/^(\d{1,2}):(\d{2})/.exec(v);
+    if(d.t<Date.now()-LATE&&m){const x=new Date(d.t);x.setHours(+m[1],+m[2],0,0);t=x.getTime()}else t=nearestDay(v);
+    if(t==null)return;d.t=t;setPending(d);
     const lb=r.querySelector('.tl .dy');if(lb)lb.textContent=dayTag(t)}
+  else if(k==='date'){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);if(!m)return;
+    const x=new Date(d.t);x.setFullYear(+m[1],+m[2]-1,+m[3]);if(x.getTime()>Date.now()+DAY)return;d.t=x.getTime();setPending(d)}
   else if(k==='msh'||k==='ma'){d.mix[k==='msh'?'sh':'a']=+v;d.a=+(d.mix.a*d.mix.sh/100).toFixed(2)}
   else d[k]=+v;
   pushDrink(d);calc()});
@@ -909,7 +937,7 @@ const toast=(t,u)=>{$('toasttx').textContent=t;$('undo').hidden=!u;undo=u||null;
 $('list').addEventListener('click',async e=>{
   const r=e.target.closest('.it');if(!r)return;const d=findD(r.dataset.id);if(!d)return;
   if(e.target.closest('.e')){V.open=V.open===d.id?null:d.id;renderList();calc();return}
-  if(e.target.closest('.sh')){d.shared=!d.shared;renderList();if(ME)API('PUT','/api/drinks/'+encodeURIComponent(d.id),{shared:d.shared}).catch(er=>toast(er.message));toast(d.shared?'Wird jetzt geteilt':'Ist jetzt privat');return}
+  if(e.target.closest('.tgl')){d.shared=!d.shared;renderList();if(ME)API('PUT','/api/drinks/'+encodeURIComponent(d.id),{shared:d.shared}).catch(er=>toast(er.message));toast(d.shared?`${d.n}: geteilt – die Gruppe sieht es`:`${d.n}: privat – nur du siehst es`);return}
   if(e.target.closest('.x')){
     D=D.filter(o=>o!==d);V.open=null;renderAll();calc();
     if(ME)API('DELETE','/api/drinks/'+encodeURIComponent(d.id)).catch(er=>toast(er.message));else saveLocal();
@@ -1020,7 +1048,7 @@ function renderGroup(){
   $('gfeed').innerHTML=feed.length?feed.map(d=>{const L=look(d);return`<div class="fe"><time>${hmOf(d.t)}</time><span class="mi">${svg(L.ic,L.col,L.l)}</span><div><b>${esc(d.who)}</b> · ${esc(d.n)} <span class="note">${vol(d.ml)} · ${ago(d.t)}</span></div></div>`}).join(''):'<p class="empty">In den letzten 24 Stunden wurde nichts geteilt.</p>';
   drawGroupChart()}
 
-/* Alle im Verlauf: eine Linie pro Person (nur wer gerade oder heute Alkohol im Blut hat; ab 2 Personen) */
+/* Alle im Verlauf: eine Linie pro Person (nur wer gerade oder heute Alkohol im Blut hat) */
 const GCOL=['#5a0f2e','#e0791a','#2a7fb8','#3f9a4a','#c2338a','#8a6d1f','#6a4bc4','#d14b3a'];
 let GSEL=null;
 function drawGroupChart(){
@@ -1029,8 +1057,9 @@ function drawGroupChart(){
   const q=Date.now(),qm=Math.floor(q/MIN);
   const L=GROUP.people.map(p=>({p,r:sim(recent(p.drinks,q),p.k,p.beta,p.ta,p.def,p.limit,q)}))
     .filter(o=>o.r&&o.r.pk>0.02).sort((a,b)=>b.r.cur-a.r.cur||b.r.pk-a.r.pk).slice(0,8);
-  if(L.length<2){box.hidden=true;return}
   box.hidden=false;
+  if(!L.length){ch.style.height='auto';ch.setAttribute('viewBox','0 0 300 60');
+    ch.innerHTML='<text x="150" y="34" text-anchor="middle" font-size="14" fill="var(--mute)">Gerade hat niemand Alkohol im Blut.</text>';$('glg').innerHTML='';return}
   L.forEach((o,i)=>o.col=GCOL[i]);
   if(GSEL&&!L.some(o=>o.p.id===GSEL))GSEL=null;
   const a=Math.max(Math.min(...L.map(o=>o.r.t0)),qm-14*60),b=Math.max(qm+30,Math.min(Math.max(...L.map(o=>o.r.t0+o.r.end)),qm+10*60));
@@ -1097,33 +1126,33 @@ function analyze(list,k,beta,ta,def,limit){
     return{t:s[0].t,end:s[s.length-1].t,n:s.length,g:s.reduce((a,d)=>a+gr(d),0),pk:r?r.pk:0,over}});
   const byN={};list.forEach(d=>byN[d.n]=(byN[d.n]||0)+1);
   const top=Object.entries(byN).sort((a,b)=>b[1]-a[1]);
-  const cat={bier:0,wein:0,sonst:0};list.forEach(d=>cat[catOf(d)]+=gr(d));
-  const hours=Array(24).fill(0);list.forEach(d=>hours[new Date(d.t).getHours()]+=gr(d)/STD);
+  const cat={bier:0,wein:0,sonst:0};list.forEach(d=>cat[catOf(d)]++);
+  const hours=Array(24).fill(0);list.forEach(d=>hours[new Date(d.t).getHours()]++);
   const hrs=[...hours.slice(12),...hours.slice(0,12)],hl=[...Array(24)].map((_,i)=>pad((i+12)%24));
-  const wd=Array(7).fill(0);list.forEach(d=>wd[(new Date(d.t-NIGHT).getDay()+6)%7]+=gr(d)/STD);
+  const wd=Array(7).fill(0);list.forEach(d=>wd[(new Date(d.t-NIGHT).getDay()+6)%7]++);
   const days=new Set(list.map(d=>dayKey(d.t-NIGHT))).size;
   return{n:list.length,g,ev,top,cat,hrs,hl,wd,days,start:median(ev.map(e=>tod(e.t))),stop:median(ev.map(e=>tod(e.end)))}}
 // Verlauf: Stunden (24 h), Tage (7/30) oder Monate (1 Jahr/alle)
 function timeline(list,period){
   const now=Date.now();
   if(period===1){const h0=new Date(now);h0.setMinutes(0,0,0);const start=h0.getTime()-23*HOUR,v=Array(24).fill(0);
-    list.forEach(d=>{const i=Math.floor((d.t-start)/HOUR);if(i>=0&&i<24)v[i]+=gr(d)/STD});
+    list.forEach(d=>{const i=Math.floor((d.t-start)/HOUR);if(i>=0&&i<24)v[i]++});
     return{t:'Stunde für Stunde',v,l:v.map((_,i)=>pad(new Date(start+i*HOUR).getHours()))}}
   if(period===7||period===30){const d0=new Date(now-NIGHT);d0.setHours(0,0,0,0);const start=d0.getTime()-(period-1)*DAY,v=Array(period).fill(0);
-    list.forEach(d=>{const i=Math.floor((d.t-NIGHT-start)/DAY);if(i>=0&&i<period)v[i]+=gr(d)/STD});
+    list.forEach(d=>{const i=Math.floor((d.t-NIGHT-start)/DAY);if(i>=0&&i<period)v[i]++});
     return{t:'Tag für Tag',v,l:v.map((_,i)=>{const x=new Date(start+i*DAY+12*HOUR);return period===7?WD[x.getDay()]:x.getDate()+'.'})}}
   const first=period==='all'&&list.length?Math.min(...list.map(d=>d.t)):now-364*DAY,ms=[];
   let y=new Date(first).getFullYear(),m=new Date(first).getMonth();const e=new Date(now);
   while(y<e.getFullYear()||(y===e.getFullYear()&&m<=e.getMonth())){ms.push([y,m]);if(++m>11){m=0;y++}}
   const mm=ms.slice(-24),v=mm.map(()=>0);
-  list.forEach(d=>{const x=new Date(d.t-NIGHT),i=mm.findIndex(([a,b])=>a===x.getFullYear()&&b===x.getMonth());if(i>=0)v[i]+=gr(d)/STD});
+  list.forEach(d=>{const x=new Date(d.t-NIGHT),i=mm.findIndex(([a,b])=>a===x.getFullYear()&&b===x.getMonth());if(i>=0)v[i]++});
   return{t:'Monat für Monat',v,l:mm.map(([,b])=>MN[b])}}
-const mixBlock=A=>{const tot=A.g||1;return`<div class="mixbar">${CATS.map(([c,,col])=>A.cat[c]?`<i style="width:${(A.cat[c]/tot*100).toFixed(1)}%;background:${col}"></i>`:'').join('')}</div>
+const mixBlock=A=>{const tot=A.n||1;return`<div class="mixbar">${CATS.map(([c,,col])=>A.cat[c]?`<i style="width:${(A.cat[c]/tot*100).toFixed(1)}%;background:${col}"></i>`:'').join('')}</div>
   <div class="mixlg">${CATS.filter(([c])=>A.cat[c]).map(([c,t,col])=>`<span style="--c:${col}">${t} ${Math.round(A.cat[c]/tot*100)} %</span>`).join('')}</div>`};
 const topBlock=A=>bars(A.top.slice(0,6).map(([n,c])=>{const L=byName(n)||{ic:'own',col:'#b9a6ae'};return[n,c,svg(L.ic,L.col,L.l)]}),v=>v+'×');
 const whenBlock=A=>`<div class="two"><div><h4>Nach Wochentag</h4>${cols(A.wd,['Mo','Di','Mi','Do','Fr','Sa','So'])}</div><div><h4>Nach Uhrzeit</h4>${cols(A.hrs,A.hl)}</div></div>`;
 const box=(h,body,sub)=>`<section class="sbox"><h3>${h}</h3>${sub?`<p class="note" style="margin:-6px 0 12px">${sub}</p>`:''}${body}</section>`;
-const STD_NOTE='<p class="note">1 Standardglas = etwa 10 g reiner Alkohol, also ungefähr 1 Stange Bier (3 dl), 1 Glas Wein (1 dl) oder 1 Shot (2 cl). Ein Abend dauert bis 6 Uhr morgens.</p>';
+const STD_NOTE='<p class="note">Jedes eingetragene Getränk zählt als 1 – egal ob Shot oder Grosses. Was nach Mitternacht getrunken wird, zählt zum Abend davor.</p>';
 
 let statTok=0;   // nur die zuletzt angeforderte Statistik anzeigen
 async function renderStats(){
@@ -1136,8 +1165,8 @@ async function renderStats(){
   const best=A.ev.reduce((a,e)=>e.pk>a.pk?e:a,A.ev[0]),over=A.ev.reduce((s,e)=>s+e.over,0);
   // Vergleich mit der Zeit davor
   let trend='';
-  if(per!=='all'){const pg=D.filter(d=>d.t>=since-per*DAY&&d.t<since).reduce((s,d)=>s+gr(d),0);
-    if(pg>0){const p=Math.round((A.g-pg)/pg*100);trend=p>5?`<b>${p} % mehr</b> als in den ${PER_PREV[per]} davor.`:p<-5?`<b>${-p} % weniger</b> als in den ${PER_PREV[per]} davor.`:`Etwa gleich viel wie in den ${PER_PREV[per]} davor.`}}
+  if(per!=='all'){const pg=D.filter(d=>d.t>=since-per*DAY&&d.t<since).length;
+    if(pg>0){const p=Math.round((A.n-pg)/pg*100);trend=p>5?`<b>${p} % mehr</b> als in den ${PER_PREV[per]} davor.`:p<-5?`<b>${-p} % weniger</b> als in den ${PER_PREV[per]} davor.`:`Etwa gleich viel wie in den ${PER_PREV[per]} davor.`}}
   const span=per==='all'?Math.max(1,Math.ceil((Date.now()-Math.min(...list.map(d=>d.t)))/DAY)):per;
   const dry=Math.max(0,span-A.days);
   const ins=[];
@@ -1149,22 +1178,22 @@ async function renderStats(){
   if(A.top[0])ins.push([ICO.glass,`Am häufigsten: <b>${esc(A.top[0][0])}</b> (${A.top[0][1]}×).`]);
   if(per!==1&&span>=7)ins.push([ICO.moon,`<b>${dry} von ${span} Tagen</b> warst du ganz ohne Alkohol.`]);
   const TL=timeline(list,per);
-  el.innerHTML=`<p class="lead">${per==='all'?'Insgesamt':`In ${PER_TX[per]}`}: <b>${A.n} ${A.n===1?'Getränk':'Getränke'}</b> an <b>${ne} ${ne===1?'Abend':'Abenden'}</b> – zusammen etwa <b>${nf(gl)} Standardgläser</b>.</p>
+  el.innerHTML=`<p class="lead">${per==='all'?'Insgesamt':`In ${PER_TX[per]}`}: <b>${A.n} ${A.n===1?'Getränk':'Getränke'}</b> an <b>${ne} ${ne===1?'Abend':'Abenden'}</b>.</p>
   <div class="tiles">
-    ${tile(nf(gl),'Standardgläser',1,`≈ ${nf(A.g/11.4)} Stangen Bier`)}
-    ${tile(ne,ne===1?'Abend':'Abende',0,`Ø ${nf(gl/ne)} Gläser pro Abend`)}
+    ${tile(A.n,A.n===1?'Getränk':'Getränke',1,`${nf(A.g)} g reiner Alkohol`)}
+    ${tile(ne,ne===1?'Abend':'Abende',0,`Ø ${nf(A.n/ne)} Getränke pro Abend`)}
     ${tile(f2(best.pk)+' ‰','Höchster Wert',0,LV[lvIdx(best.pk)][2])}
     ${tile(over?dur(over):'0 min','über 0,5 ‰',0,'so lange nicht fahrtüchtig')}
     ${tile(Math.round(A.g*7)+' kcal','nur vom Alkohol',0,`≈ ${nf(A.g*7/280)} Cervelats`)}
     ${tile(A.days,A.days===1?'Tag mit Alkohol':'Tage mit Alkohol',0,span>=7&&per!==1?`${dry} Tage ohne`:'')}
   </div>
   ${box('Gut zu wissen',`<ul class="ins">${ins.map(([i,t])=>`<li><i>${i}</i><span>${t}</span></li>`).join('')}</ul>`)}
-  ${box('Verlauf',cols(TL.v,TL.l),`${TL.t}, in Standardgläsern`)}
-  ${box('Was du trinkst',mixBlock(A)+topBlock(A),'Anteil am reinen Alkohol')}
-  ${box('Wann du trinkst',whenBlock(A),'In Standardgläsern')}
+  ${box('Verlauf',cols(TL.v,TL.l),`${TL.t}: Anzahl Getränke`)}
+  ${box('Was du trinkst',mixBlock(A)+topBlock(A),'Anteil an allen Getränken')}
+  ${box('Wann du trinkst',whenBlock(A),'Anzahl Getränke')}
   ${box('Deine Abende',`<div class="evl">${[...A.ev].reverse().slice(0,30).map(e=>{const i=lvIdx(e.pk),g=+T.goal>0;return`<div class="ev" style="--c:${LVC[i]}">
     <b>${dateS(e.t-NIGHT)}</b><div class="pk">${f2(e.pk)} ‰<small>${LV[i][2]}</small></div>
-    <small>${e.n} ${e.n===1?'Getränk':'Getränke'} · ${nf(e.g/STD)} Gläser · ${hmOf(e.t)}–${hmOf(e.end)}${g?(e.pk<=+T.goal+0.005?' · Ziel eingehalten':' · über dem Ziel'):''}</small></div>`}).join('')}</div>`)}
+    <small>${e.n} ${e.n===1?'Getränk':'Getränke'} · ${hmOf(e.t)}–${hmOf(e.end)}${g?(e.pk<=+T.goal+0.005?' · Ziel eingehalten':' · über dem Ziel'):''}</small></div>`}).join('')}</div>`)}
   ${STD_NOTE}<p class="note">Deine eigene Statistik zählt auch private Getränke.</p>`}
 
 async function renderGroupStats(el,per,since,tok){
@@ -1185,22 +1214,22 @@ async function renderGroupStats(el,per,since,tok){
     p=pick(x=>x.A.ev.length,x=>x.A.ev.length>1);if(p)aw.push(['Am meisten unterwegs',nm(p),`${p.A.ev.length} Abende`]);
     p=pick(x=>-x.A.start,x=>x.A.start!=null);if(p)aw.push(['Früh dabei',nm(p),`meist ab ${hmM(p.A.start)}`]);
     p=pick(x=>x.A.stop,x=>x.A.stop!=null);if(p)aw.push(['Nachteule',nm(p),`meist bis ${hmM(p.A.stop)}`]);
-    for(const [c,t] of [['bier','Bier-Fan'],['wein','Wein-Liebhaber'],['sonst','Schnaps & Co.']]){p=pick(x=>x.A.cat[c]/x.A.g,x=>x.A.cat[c]/x.A.g>=0.5);if(p)aw.push([t,nm(p),`${Math.round(p.A.cat[c]/p.A.g*100)} % ${c==='sonst'?'Schnaps & Co.':c==='bier'?'Bier':'Wein'}`])}
+    for(const [c,t] of [['bier','Bier-Fan'],['wein','Wein-Liebhaber'],['sonst','Schnaps & Co.']]){p=pick(x=>x.A.cat[c]/x.A.n,x=>x.A.cat[c]/x.A.n>=0.5);if(p)aw.push([t,nm(p),`${Math.round(p.A.cat[c]/p.A.n*100)} % ${c==='sonst'?'Schnaps & Co.':c==='bier'?'Bier':'Wein'}`])}
     p=pick(x=>x.A.top.length,x=>x.A.top.length>=3);if(p)aw.push(['Probiert alles',nm(p),`${p.A.top.length} verschiedene Getränke`]);
   }
-  const TL=timeline(all,per),pp=[...ppl].sort((a,b)=>b.A.g-a.A.g);
-  el.innerHTML=`<p class="lead">${per==='all'?'Insgesamt':`In ${PER_TX[per]}`} haben <b>${ppl.length} ${ppl.length===1?'Person':'Personen'}</b> zusammen <b>${A.n} Getränke</b> geteilt – etwa <b>${nf(gl)} Standardgläser</b>.</p>
+  const TL=timeline(all,per),pp=[...ppl].sort((a,b)=>b.A.n-a.A.n);
+  el.innerHTML=`<p class="lead">${per==='all'?'Insgesamt':`In ${PER_TX[per]}`} haben <b>${ppl.length} ${ppl.length===1?'Person':'Personen'}</b> zusammen <b>${A.n} Getränke</b> geteilt.</p>
   <div class="tiles">
     ${tile(ppl.length,ppl.length===1?'Person':'Personen',1,'haben etwas geteilt')}
-    ${tile(A.n,'Getränke',0,`≈ ${nf(gl)} Standardgläser`)}
+    ${tile(A.n,'Getränke',0,`Ø ${nf(A.n/ppl.length)} pro Person`)}
     ${tile(A.top[0]?esc(A.top[0][0]):'–','Beliebtestes Getränk',0,A.top[0]?A.top[0][1]+'×':'')}
     ${tile(A.wd.some(v=>v>0)?WD[[1,2,3,4,5,6,0][A.wd.indexOf(Math.max(...A.wd))]]:'–','Lieblingstag',0,'da wird am meisten getrunken')}
   </div>
   ${aw.length?box('Auszeichnungen',`<div class="aw">${aw.map(([t,n,s])=>`<div class="awc"><span>${t}</span><b>${n}</b><small>${s}</small></div>`).join('')}</div>`):''}
-  ${box('Pro Person',bars(pp.map(p=>[p.name+(p.me?' (du)':''),p.A.g/STD,'',`${p.A.ev.length} ${p.A.ev.length===1?'Abend':'Abende'} · höchster Wert ${f2(Math.max(0,...p.A.ev.map(e=>e.pk)))} ‰`]),v=>nf(v)+' Gläser'))}
-  ${box('Verlauf',cols(TL.v,TL.l),`${TL.t}, in Standardgläsern`)}
-  ${box('Was getrunken wird',mixBlock(A)+topBlock(A),'Anteil am reinen Alkohol')}
-  ${box('Wann getrunken wird',whenBlock(A),'In Standardgläsern')}
+  ${box('Pro Person',bars(pp.map(p=>[p.name+(p.me?' (du)':''),p.A.n,'',`${p.A.ev.length} ${p.A.ev.length===1?'Abend':'Abende'} · höchster Wert ${f2(Math.max(0,...p.A.ev.map(e=>e.pk)))} ‰`]),v=>v+(v===1?' Getränk':' Getränke')))}
+  ${box('Verlauf',cols(TL.v,TL.l),`${TL.t}: Anzahl Getränke`)}
+  ${box('Was getrunken wird',mixBlock(A)+topBlock(A),'Anteil an allen Getränken')}
+  ${box('Wann getrunken wird',whenBlock(A),'Anzahl Getränke')}
   ${STD_NOTE}<p class="note">Hier zählen nur geteilte Getränke.</p>`}
 
 /* ================= Verwaltung (nur Admin) ================= */
@@ -1215,6 +1244,12 @@ function renderAdmin(){
     :`<p class="note" style="margin:-6px 0 18px">Speicher: ${S.kind==='github'?'GitHub':S.kind==='postgres'?'Datenbank':'Datei'} · ${S.last?'zuletzt gespeichert '+when(S.last):'in Ordnung'}</p>`;
   const q=Date.now(),all=ADM.users.flatMap(u=>u.drinks);
   const active=ADM.users.filter(u=>u.drinks.some(d=>d.t>=q-DAY)).length;
+  const pend=ADM.users.flatMap(u=>u.drinks.filter(d=>d.pending).map(d=>({u,d}))).sort((a,b)=>a.d.t-b.d.t);
+  $('apend').innerHTML=pend.length?`<div class="card pendc"><h3>Nachträge bestätigen <span class="tag on">${pend.length}</span></h3>
+    <p class="note" style="margin-top:-6px">Diese Getränke wurden später nachgetragen. Erst wenn du sie bestätigst, sieht sie die Gruppe.</p>
+    ${pend.map(({u,d})=>`<div class="pq" data-d="${esc(d.id)}"><div><b>${esc(u.name)}</b>: ${esc(d.n)} <small>${vol(d.ml)}</small><small style="display:block">${esc(dateS(d.t))} um ${hmOf(d.t)} · ${d.shared?'geteilt':'privat'}</small></div>
+      <button type="button" class="btn sm wr" data-pa="ok">Bestätigen</button><button type="button" class="btn sm danger" data-pa="no">Ablehnen</button></div>`).join('')}
+    ${pend.length>1?'<div class="btns" style="margin-top:10px"><button type="button" class="btn sm" data-pa="all">Alle bestätigen</button></div>':''}</div>`:'';
   $('atiles').innerHTML=tile(ADM.users.length,'Profile',1)+tile(active,'aktiv in 24 h')+tile(all.length,'Getränke total')+tile(all.filter(d=>d.shared).length,'davon geteilt');
   $('ausers').innerHTML=ADM.users.map(u=>{
     const r=sim(recent(u.drinks,q),u.k,u.settings.beta,u.settings.ta,u.settings.def,u.settings.limit,q),cur=r?r.cur:0;
@@ -1239,7 +1274,7 @@ function renderAdmin(){
       <h3 style="font-size:16px">Getränk eintragen</h3>
       <div class="btns" style="margin-bottom:14px"><select data-f="add" style="width:auto;flex:1">${DR.map((d,i)=>`<option value="${i}">${esc(d.n)} · ${vol(d.ml)}</option>`).join('')}</select><input type="time" data-f="addt" value="${hmOf(q)}" style="width:120px"><button type="button" class="btn sm" data-a="add">Eintragen</button></div>
       <h3 style="font-size:16px">Alle Getränke (auch private)</h3>
-      ${ds.length?ds.slice(0,200).map(d=>`<div class="ad" data-d="${esc(d.id)}"><div>${esc(d.n)} <small>${vol(d.ml)} · ${pct(d.a)} %</small></div><small>${when(d.t)}</small>
+      ${ds.length?ds.slice(0,200).map(d=>`<div class="ad" data-d="${esc(d.id)}"><div>${esc(d.n)} <small>${vol(d.ml)} · ${pct(d.a)} %</small>${d.pending?' <span class="vis pend">wartet</span>':''}</div><small>${when(d.t)}</small>
         <button type="button" class="ib sh" data-a="dshare" aria-pressed="${!!d.shared}" title="${d.shared?'geteilt':'privat'}">${d.shared?I_SHARE:I_LOCK}</button>
         <button type="button" class="ib" data-a="ddel" aria-label="Löschen">×</button></div>`).join(''):'<p class="note">Keine Getränke.</p>'}
     </div></details>`}).join('')}
@@ -1262,6 +1297,15 @@ $('ausers').addEventListener('click',async e=>{
     open.forEach(id=>{const x=document.querySelector(`details.adm[data-u="${CSS.escape(id)}"]`);if(x)x.open=true});
     if(uidv===ME.id)loadMe();
   }catch(er){toast(er.message)}});
+$('apend').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-pa]');if(!b)return;const a=b.dataset.pa;
+  try{
+    if(a==='all'){if(!confirm('Alle Nachträge bestätigen?'))return;
+      for(const r of document.querySelectorAll('#apend [data-d]'))await API('PUT','/api/drinks/'+r.dataset.d,{pending:false});toast('Alle bestätigt')}
+    else{const id=b.closest('[data-d]').dataset.d;
+      if(a==='ok'){await API('PUT','/api/drinks/'+id,{pending:false});toast('Bestätigt – die Gruppe sieht es jetzt')}
+      else{if(!confirm('Diesen Nachtrag ablehnen? Das Getränk wird gelöscht.'))return;await API('DELETE','/api/drinks/'+id);toast('Abgelehnt und gelöscht')}}
+    ADM=await API('GET','/api/admin');renderAdmin()}catch(er){toast(er.message)}});
 $('asavecfg').addEventListener('click',async()=>{try{await API('PUT','/api/admin/config',{regOpen:$('aregopen').checked,notice:$('anotice').value});showNotice($('anotice').value.trim());toast('Gespeichert')}catch(e){toast(e.message)}});
 $('areload').addEventListener('click',loadAdmin);
 $('aexport').addEventListener('click',async()=>{try{const j=await API('GET','/api/admin/export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(j,null,2)],{type:'application/json'}));a.download='pegelstand-daten.json';a.click()}catch(e){toast(e.message)}});
