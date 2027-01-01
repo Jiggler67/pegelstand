@@ -92,6 +92,8 @@ async function initStore() {
     save('user', u);
   }
   await bootstrapAdmin();
+  // Jede Person bekommt einmal eine feste Farbnummer (0, 1, 2 …) und behält sie
+  for (const u of [...DB.users.values()].sort((a, b) => a.created - b.created)) if (!Number.isInteger(u.col)) { u.col = freeCol(); save('user', u); }
 }
 
 /* ---------------- Speicher in einem privaten GitHub-Repository ----------------
@@ -176,6 +178,8 @@ async function initGithubStore() {
 }
 
 /* ---------------- Helfer ---------------- */
+// kleinste Farbnummer, die noch niemand hat
+const freeCol = () => { const used = new Set([...DB.users.values()].map(u => u.col)); let n = 0; while (used.has(n)) n++; return n; };
 const uid = () => crypto.randomBytes(9).toString('base64url');
 const num = (v, lo, hi, def) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
 const str = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
@@ -251,7 +255,7 @@ function factorK(p, s) {
   return 1 / (Math.max(0.3, r) * W);
 }
 
-const meView = u => ({ id: u.id, name: u.name, profile: u.profile, settings: u.settings, share: !!u.share, created: u.created, admin: !!u.admin, pic: u.pic || '' });
+const meView = u => ({ id: u.id, name: u.name, profile: u.profile, settings: u.settings, share: !!u.share, created: u.created, admin: !!u.admin, pic: u.pic || '', col: u.col });
 // Profilbild: kleines JPEG/WebP (im Browser auf 160×160 verkleinert) oder ein Emoji
 function cleanPic(v) {
   v = typeof v === 'string' ? v.trim() : '';
@@ -347,7 +351,7 @@ route('POST', '/api/register', async (req, res, b) => {
   if (findByName(name)) return fail(res, 409, 'Diesen Namen gibt es schon. Wähle „Ich habe schon ein Profil“.');
   const u = {
     id: uid(), name, pw: hashPw(b.password), profile: cleanProfile(b.profile), settings: cleanSettings(b.settings),
-    share: true, created: Date.now(), seen: Date.now(), tv: 1   // neue Profile teilen zuerst
+    share: true, created: Date.now(), seen: Date.now(), tv: 1, col: freeCol()   // neue Profile teilen zuerst
   };
   DB.users.set(u.id, u); save('user', u);
   // Getränke, die vorher ohne Profil im Browser eingetragen wurden, übernehmen (privat)
@@ -462,7 +466,7 @@ route('GET', '/api/group', async (req, res, b, u, p, q) => {
     const ds = drinksOf(x.id).filter(d => d.shared && !d.pending && d.t >= since);
     if (!ds.length && !x.share) continue;
     people.push({
-      id: x.id, name: x.name, pic: x.pic || '', share: !!x.share, me: x.id === u.id,
+      id: x.id, name: x.name, pic: x.pic || '', col: x.col, share: !!x.share, me: x.id === u.id,
       k: factorK(x.profile, x.settings), beta: x.settings.beta, ta: x.settings.ta, def: x.settings.def, limit: x.settings.limit,
       drinks: ds.map(drinkView)
     });
