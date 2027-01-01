@@ -311,13 +311,16 @@ dialog .sh button,.ah .cls{width:44px;height:44px;border:0;border-radius:14px;ba
 .ev>small{grid-column:1;color:var(--mute);font-size:13px;line-height:1.35}
 .ev .pk{grid-column:2;grid-row:1/3;text-align:right;font:700 20px/1.1 var(--disp);white-space:nowrap}
 .ev .pk small{display:block;font:500 12.5px/1.4 "Instrument Sans",sans-serif;color:var(--mute)}
-.aw{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 28px}
-.awc{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.awc>i{grid-row:1/4;font-style:normal;font-size:32px;line-height:1;text-align:center}
+.awc{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.sbh+.awc{border-top:0;padding-top:0}
+.awc>i{grid-row:1/3;font-style:normal;font-size:26px;line-height:1;text-align:center}
 .awc>span{font-size:13px;color:var(--mute);grid-column:2}
 .awc>b{grid-column:2;font-size:16px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
-.awc>small{grid-column:2;font-size:13px;color:var(--mute)}
-.awc>.avs{grid-column:3;grid-row:1/4}
+.awc>strong{grid-column:3;grid-row:1/3;font:700 18px/1.1 var(--disp);white-space:nowrap}
+.gsum h2{margin:0 0 4px}.gsum .note{margin:0}
+.gs2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:18px}
+.gs2 b{display:block;font:800 40px/1 var(--disp);letter-spacing:-.02em}.gs2 span{display:block;margin-top:5px;font-size:14px;color:var(--mute)}
+.sorting .prow:first-of-type{margin-top:10px}
 
 /* ===== Verwaltung ===== */
 .vhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:22px 28px 14px}
@@ -880,12 +883,12 @@ function show(v,r){
   let tx=L[3]+(over?` Über ${+T.goal>0?'deinem Ziel':'dem Grenzwert'} von ${f1(T.limit)} ‰.`:'');
   if(+P.age<18&&D.some(d=>(d.mix?d.mix.a:+d.a)>=15&&d.t>=Date.now()-DAY))tx+=' Hinweis: Spirituosen sind in der Schweiz erst ab 18 erlaubt.';
   $('lvltx').textContent=tx;
-  // Bogen: wie viel jetzt, Strich = Ziel oder Grenzwert
-  const gm=Math.ceil(Math.max(1,T.limit*1.35,(r?r.pk:0)*1.1,v*1.1)*2)/2,pt=(f,q)=>{const a=(150+240*f)*Math.PI/180;return(130+q*Math.cos(a)).toFixed(1)+','+(122+q*Math.sin(a)).toFixed(1)},arc=f=>`M${pt(0,104)}A104,104 0 ${f>.75?1:0} 1 ${pt(f,104)}`,lf=T.limit/gm;
-  const mark=()=>{const [X,Y]=pt(lf,127).split(',').map(Number),w=+T.goal>0?'Ziel':'Grenze',z=f1(T.limit)+' ‰',o=' font-size="'+(X<60?11:13)+'" font-weight="700" fill="var(--ink)"';
+  // Bogen: wie viel jetzt, Strich = Ziel oder Grenzwert. Die Skala geht immer bis 3 ‰ (Lebensgefahr); darüber ist der Bogen voll
+  const gm=3,pt=(f,q)=>{const a=(150+240*f)*Math.PI/180;return(130+q*Math.cos(a)).toFixed(1)+','+(122+q*Math.sin(a)).toFixed(1)},arc=f=>`M${pt(0,104)}A104,104 0 ${f>.75?1:0} 1 ${pt(f,104)}`,lf=T.limit/gm;
+  const mark=()=>{const [X,Y]=pt(lf,127).split(',').map(Number),w=+T.goal>0?'Ziel':'Limit',z=f1(T.limit)+' ‰',o=' font-size="'+(X<60?11:13)+'" font-weight="700" fill="var(--ink)"';
     return Math.abs(X-130)<45?`<text x="${X}" y="${Y+2}" text-anchor="middle"${o}>${w} ${z}</text>`
       :`<text text-anchor="${X<130?'end':'start'}"${o}><tspan x="${X}" y="${Y-5}">${w}</tspan><tspan x="${X}" dy="15">${z}</tspan></text>`};
-  $('gsvg').innerHTML=`<path d="${arc(1)}" fill="none" stroke="var(--sub)" stroke-width="20" stroke-linecap="round"/>${v>.004?`<path d="${arc(Math.min(1,v/gm))}" fill="none" stroke="var(--barc)" stroke-width="20" stroke-linecap="round"/>`:''}${T.limit>0?`<path d="M${pt(lf,90)}L${pt(lf,118)}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>`+mark():''}<g font-size="12.5" fill="var(--mute)" text-anchor="middle"><text x="40" y="203">0 ‰</text><text x="220" y="203">${f1(gm)} ‰</text></g>`;
+  $('gsvg').innerHTML=`<path d="${arc(1)}" fill="none" stroke="var(--sub)" stroke-width="20" stroke-linecap="round"/>${v>.004?`<path d="${arc(Math.min(1,v/gm))}" fill="none" stroke="var(--barc)" stroke-width="20" stroke-linecap="round"/>`:''}${T.limit>0?`<path d="M${pt(lf,90)}L${pt(lf,118)}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>`+mark():''}<g font-size="12.5" fill="var(--mute)" text-anchor="middle"><text x="40" y="203">0 ‰</text><text x="220" y="203">${gm}${v>gm?'+':''} ‰</text></g>`;
   $('hnow').textContent=f2(v)+' ‰';$('hnow').classList.toggle('hi',over);
   if(!r){['peak','lim','sober'].forEach(k=>$(k).textContent='–');$('peakt').textContent='Spitzenwert';$('limt').textContent='Unter Grenzwert';$('sobert').textContent='Wieder bei 0,0 ‰'}
   else{
@@ -1360,9 +1363,9 @@ function renderSecs(el,head,secs,key){
   el.dataset.key=key;el.dataset.ids=secs.map(s=>s.id).join(',');
   // schmale Bereiche paarweise nebeneinander; wer keinen Partner hat, bekommt die ganze Breite
   for(let i=0;i<secs.length;i++){if(!secs[i].wide&&secs[i+1]&&!secs[i+1].wide)i++;else secs[i].full=1}
-  const bar=secs.length<2?'':`<div class="ordb"><button type="button" class="${V.sort?'on':''}" data-sort>${V.sort?'✓ Fertig':'↕ Reihenfolge ändern'}</button></div>`;
+  const bar=secs.length<2&&key!=='group'?'':`<div class="ordb"><button type="button" class="${V.sort?'on':''}" data-sort>${V.sort?'✓ Fertig':key==='group'?'Anpassen':'↕ Reihenfolge ändern'}</button></div>`;
   el.innerHTML=head+bar+`<div class="secs">`
-    +secs.map((s,i)=>`<section class="sbox${s.full?' full':''}${V.sort?' sorting':''}" data-sec="${s.id}"><div class="sbh"><h3>${s.h}</h3>${V.sort?`<span class="mv"><button type="button" data-mv="-1"${i?'':' disabled'} aria-label="${s.h} nach oben">▲</button><button type="button" data-mv="1"${i<secs.length-1?'':' disabled'} aria-label="${s.h} nach unten">▼</button></span>`:s.sub?`<small>${s.sub}</small>`:''}</div>${V.sort?'':s.body}</section>`).join('')+'</div>'}
+    +secs.map((s,i)=>`<section class="sbox${s.full?' full':''}${V.sort?' sorting':''}" data-sec="${s.id}"><div class="sbh"><h3>${s.h}</h3>${V.sort?`<span class="mv"><button type="button" data-mv="-1"${i?'':' disabled'} aria-label="${s.h} nach oben">▲</button><button type="button" data-mv="1"${i<secs.length-1?'':' disabled'} aria-label="${s.h} nach unten">▼</button></span>`:s.sub?`<small>${s.sub}</small>`:''}</div>${V.sort&&!s.edit?'':s.body}</section>`).join('')+'</div>'}
 $('sbody').addEventListener('click',e=>{
   if(e.target.closest('[data-sort]')){V.sort=!V.sort;renderStats();return}
   const mv=e.target.closest('[data-mv]');
@@ -1418,48 +1421,40 @@ function paintPerson(el,p,per,Rg){
   const r=personSecs(p.list,p,per,Rg,!!p.me);
   renderSecs(el,profHead(pic,nm,Rg,per,p.list,r.cnt,r.tiles,c),r.secs,'me')}
 
+// Ganze Gruppe: oben zwei Zahlen, darunter wer, wer am meisten, Pegel und Getränke.
+// „Anpassen“ zeigt die Schalter (wer zählt mit) und die Pfeile für die Reihenfolge.
 function renderGroupStats(el,per,Rg,allp){
-  const gh=(l,c,t)=>profHead(GAV,'Ganze Gruppe',Rg,per,l,c,t,'var(--wr)');
-  if(!allp.length){el.innerHTML=gh([],[[0,'Flaschen Bier'],[0,'Personen']],'');return}
-  const ex=getExcl();
-  const an=allp.map(p=>({...p,off:ex.includes(p.id),A:analyze(p.list,p.k,p.beta,p.ta,p.def,p.limit)})),ppl=an.filter(p=>!p.off);
-  // Personen: wer am meisten hat zuerst, Abgewählte zuunterst
+  const ex=getExcl(),an=allp.map(p=>({...p,off:ex.includes(p.id),A:analyze(p.list,p.k,p.beta,p.ta,p.def,p.limit)})),ppl=an.filter(p=>!p.off),out=an.filter(p=>p.off);
+  const all=ppl.flatMap(p=>p.list),A=analyze(all,0,0.15,60,15,0.5),num=g=>flT(g/FL).split(' ')[0],top=p=>Math.max(0,...p.A.ev.map(e=>e.pk));
+  const head=`<section class="card gsum"><h2>Ganze Gruppe</h2><p class="note">${perText(Rg,per,all)}${out.length?' · ohne '+out.map(p=>esc(p.name)).join(', '):''}</p>
+    ${ppl.length?`<div class="gs2"><div><b>${num(A.g)}</b><span>Flaschen Bier zusammen</span></div><div><b>${num(A.g/ppl.length)}</b><span>pro Person</span></div></div>`:`<p class="empty">${an.length?'Niemand ist ausgewählt. Tippe auf „Anpassen“.':'In diesem Zeitraum hat niemand etwas eingetragen.'}</p>`}</section>`;
+  if(!an.length){el.innerHTML=head;return}
+  // wer am meisten hat zuerst, Abgewählte nur beim Anpassen zuunterst
   const mx=Math.max(1e-9,...ppl.map(p=>p.A.g));
-  const pSec={id:'personen',h:'Personen',sub:'meiste Flaschen zuerst',body:[...an].sort((a,b)=>a.off-b.off||b.A.g-a.A.g).map(p=>`<div class="prow${p.off?' off':''}"><button type="button" class="hr hrb" data-go="${goId(p)}">
-      <div class="ht"><span>${avx(p,'sm')}${pnm(p)}</span><b>${flT(p.A.g/FL)} ›</b></div>
-      ${p.off?'':`<div class="bar"><i style="width:${(p.A.g/mx*100).toFixed(1)}%;background:${colOf(p)}"></i></div>
-      <small class="hs">${p.A.ev.length} ${p.A.ev.length===1?'Abend':'Abende'} · höchster Wert ${f2(Math.max(0,...p.A.ev.map(e=>e.pk)))} ‰</small>`}</button>
-      <button type="button" class="sw" role="switch" aria-checked="${!p.off}" data-excl="${esc(p.id)}" aria-label="${esc(p.name)} zählt mit"></button></div>`).join('')};
-  if(!ppl.length)return renderSecs(el,gh([],[[0,'Flaschen Bier'],[0,'Personen']],''),[pSec],'group');
-  const all=ppl.flatMap(p=>p.list),A=analyze(all,0,0.15,60,15,0.5);
-  // Auszeichnungen (nur wenn mindestens 2 Personen): wer am MEISTEN von etwas hat
+  const row=p=>`<button type="button" class="hr hrb" data-go="${goId(p)}"><div class="ht"><span>${avx(p,'sm')}${pnm(p)}</span><b>${flT(p.A.g/FL)}</b></div>
+      ${p.off||V.sort?'':`<div class="bar"><i style="width:${(p.A.g/mx*100).toFixed(1)}%;background:${colOf(p)}"></i></div>`}</button>`;
+  const pSec={id:'personen',h:'Wer hat wie viel getrunken?',edit:1,body:[...(V.sort?an:ppl)].sort((a,b)=>a.off-b.off||b.A.g-a.A.g).map(p=>V.sort
+    ?`<div class="prow${p.off?' off':''}">${row(p)}<button type="button" class="sw" role="switch" aria-checked="${!p.off}" data-excl="${esc(p.id)}" aria-label="${esc(p.name)} zählt mit"></button></div>`:row(p)).join('')};
+  if(!ppl.length)return renderSecs(el,head,V.sort?[pSec]:[],'group');
+  // Wer hat am meisten? (nur wenn mindestens 2 Personen)
   const aw=[];
   if(ppl.length>=2){
-    const win=f=>{const v=ppl.map(p=>[p,f(p)]).filter(([,x])=>x>0).sort((a,b)=>b[1]-a[1]);if(!v.length)return null;
-      return{ps:v.filter(([,x])=>x===v[0][1]).map(([p])=>p),v:v[0][1]}};
-    const add=(emo,title,f,sub,col)=>{const w=win(f);if(w)aw.push([emo,title,w.ps.map(pnm).join(' & '),sub(w.v),w.ps.slice(0,3).map(p=>avx(p,'sm')).join('')])};
-    const ml=(p,c)=>p.list.filter(d=>catOf(d)===c).reduce((s,d)=>s+(+d.ml||0),0);
-    const cnt=(p,c)=>p.list.filter(d=>catOf(d)===c).length;
+    const add=(emo,title,f,fmt)=>{const v=ppl.map(p=>[p,f(p)]),m=Math.max(...v.map(x=>x[1]));if(m>0)aw.push([emo,title,v.filter(x=>x[1]===m).map(x=>pnm(x[0])).join(' & '),fmt(m)])};
+    const of=(p,c)=>p.list.filter(d=>catOf(d)===c),ml=(p,c)=>of(p,c).reduce((s,d)=>s+(+d.ml||0),0);
     const lit=v=>(v>=1000?f1(v/1000)+' l':Math.round(v/10)/10+' dl').replace('.',',');
-    add('👑','Pegel-König',p=>Math.max(0,...p.A.ev.map(e=>e.pk)),v=>`höchster Wert: ${f2(v)} ‰`,'#f2c14e');
-    add('🍺','Bier-Champion',p=>ml(p,'bier'),v=>`${lit(v)} Bier`,'#e8a33d');
-    add('🍷','Wein-Kenner',p=>ml(p,'wein'),v=>`${lit(v)} Wein`,'#b5426b');
-    add('🥃','Shot-Meister',p=>cnt(p,'sonst'),v=>`${v} Shots & Drinks`,'#6fb7c9');
-    add('🎉','Partytier',p=>p.A.ev.length,v=>`${v} ${v===1?'Abend':'Abende'} unterwegs`,'#3f9a4a');
+    add('👑','Höchster Pegel',top,v=>f2(v)+' ‰');
+    add('🍺','Am meisten Bier',p=>ml(p,'bier'),lit);
+    add('🍷','Am meisten Wein',p=>ml(p,'wein'),lit);
+    add('🥃','Am meisten Shots und Drinks',p=>of(p,'sonst').length,v=>v+'×');
+    add('🎉','Am meisten Abende',p=>p.A.ev.length,v=>v);
   }
-  // Verlauf: pro Abschnitt der Durchschnitt der höchsten Pegel aller, die dort getrunken haben
+  // Pegel: pro Abschnitt der Durchschnitt der höchsten Pegel aller, die dort getrunken haben
   const B=buckets(per,Rg,all),pks=ppl.map(p=>peaks(p.list,p.k,p.beta,p.ta,p.def,p.limit,B));
   const avg=[...Array(B.n)].map((_,j)=>{const v=pks.map(a=>a[j]).filter(x=>x>0);return v.length?v.reduce((s,x)=>s+x,0)/v.length:0});
-  const evp=ppl.flatMap(p=>p.A.ev.map(e=>e.pk));
-  const tiles=tile(flT(A.g/FL/ppl.length).split(' ')[0],'Flaschen pro Person',0,'im Durchschnitt')
-    +tile(f2(evp.reduce((s,x)=>s+x,0)/evp.length)+' ‰','Höchstwert pro Abend',0,'im Durchschnitt');
-  // Reihenfolge: wer → wer ist vorne → wie hoch → was → wann
-  const secs=[pSec,
-    aw.length?{id:'auszeichnungen',h:'Auszeichnungen',body:`<div class="aw">${aw.map(([e,t,n,s,c])=>`<div class="awc"><i>${e}</i><span>${t}</span><b>${n}</b><small>${s}</small><span class="avs">${c}</span></div>`).join('')}</div>`}:null,
-    {id:'verlauf',h:'Verlauf',wide:1,sub:'Durchschnittlicher Pegel',body:cols(avg,B.l,v=>f2(v)+' ‰')},
-    {id:'mix',h:'Häufigste Getränke',body:topBlock(A)},
-    wdSec(A,per,Rg)];
-  renderSecs(el,gh(all,[[flT(A.g/FL).split(' ')[0],'Flaschen Bier'],[ppl.length,ppl.length===1?'Person':'Personen']],tiles),secs,'group')}
+  renderSecs(el,head,[pSec,
+    aw.length?{id:'auszeichnungen',h:'Wer hat am meisten?',body:aw.map(([e,t,n,v])=>`<div class="awc"><i>${e}</i><span>${t}</span><b>${n}</b><strong>${v}</strong></div>`).join('')}:null,
+    {id:'verlauf',h:'Durchschnittlicher Pegel',wide:1,sub:B.hour?'pro Stunde':B.mon?'pro Monat':'pro Abend',body:cols(avg,B.l,v=>f2(v)+' ‰')},
+    {id:'mix',h:'Häufigste Getränke',body:topBlock(A)}],'group')}
 
 /* ================= Verwaltung (nur Admin) ================= */
 let ADM=null;
